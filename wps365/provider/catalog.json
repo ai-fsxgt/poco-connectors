@@ -1,0 +1,6531 @@
+{
+  "schema_version": 1,
+  "source": {
+    "cli": "wps365-cli",
+    "version": "0.3.6",
+    "archive": "wps365-cli-x86_64-unknown-linux-gnu.tar.gz",
+    "archive_sha256": "68b955a8488edcb82ed5373752a937d9ec3588abfb550223dda3d6f0c1a27588",
+    "spec_sha256": {
+      "api.yaml": "f16d90a71565ef05834ce5b4723a8c34cc8a4b4476f3c0cfbd9bae7da62c9d84",
+      "curated.yaml": "4d839a82289f76f556b8c1da30337a217acdc6db1acf0f1992b9d8a5b164dac4"
+    },
+    "excluded_app_only_commands": [
+      "im.message.send",
+      "im.chat.get",
+      "im.chat.create",
+      "im.chat.update",
+      "im.chat.delete",
+      "im.p2p-chat.get",
+      "im.chat-member.list",
+      "im.chat-message.list",
+      "im.chat-message.get",
+      "im.message.recall",
+      "user.list",
+      "user.get",
+      "user.dept.list",
+      "meeting.participant.remove"
+    ]
+  },
+  "tools": [
+    {
+      "name": "calendar.list",
+      "summary": "查询日历列表",
+      "description": "查询当前可访问的日历列表，支持分页。",
+      "http": "GET /v7/calendars",
+      "examples": [
+        {
+          "description": "查询第一页日历列表",
+          "arguments": {}
+        },
+        {
+          "description": "按分页标记继续查询日历列表",
+          "arguments": {
+            "page_size": 10,
+            "page_token": "next-token"
+          }
+        }
+      ],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "page_token": {
+            "type": "string",
+            "description": "分页标记，传入上一次响应中的 next_page_token"
+          },
+          "page_size": {
+            "type": "integer",
+            "description": "每页返回的日历数量，默认为 20，最大值为 20",
+            "default": 20
+          }
+        },
+        "additionalProperties": false
+      },
+      "effect": "read",
+      "retry": "safe",
+      "confirmation": "not_required",
+      "dispatcher": "execute_read_command",
+      "cli": {
+        "command": [
+          "calendar",
+          "list"
+        ],
+        "args": [],
+        "flags": {
+          "page_token": "page-token",
+          "page_size": "page-size"
+        }
+      }
+    },
+    {
+      "name": "calendar.event.create",
+      "summary": "创建日程",
+      "description": "在指定日历中创建日程，开始时间和结束时间使用 RFC3339 格式。",
+      "http": "POST /v7/calendars/{calendar_id}/events/create",
+      "examples": [
+        {
+          "description": "在主日历中创建一个日程",
+          "arguments": {
+            "name": "项目评审",
+            "start": "2024-01-15T14:30:00+08:00",
+            "end": "2024-01-15T15:30:00+08:00",
+            "calendar_id": "primary"
+          }
+        },
+        {
+          "description": "创建带多个提醒时间的日程",
+          "arguments": {
+            "name": "项目评审",
+            "start": "2024-01-15T14:30:00+08:00",
+            "end": "2024-01-15T15:30:00+08:00",
+            "reminders": "30,10",
+            "calendar_id": "primary"
+          }
+        },
+        {
+          "description": "创建带地点的日程",
+          "arguments": {
+            "name": "周会",
+            "start": "2024-01-15T14:30:00+08:00",
+            "end": "2024-01-15T15:30:00+08:00",
+            "location": "3F 会议室",
+            "calendar_id": "primary"
+          }
+        }
+      ],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "calendar_id": {
+            "type": "string",
+            "description": "日历 id，可使用 primary 指代主日历"
+          },
+          "start": {
+            "type": "string",
+            "description": "起始时间，RFC3339 格式，例如 2024-01-15T14:30:00+08:00"
+          },
+          "end": {
+            "type": "string",
+            "description": "结束时间，RFC3339 格式，例如 2024-01-15T15:30:00+08:00"
+          },
+          "name": {
+            "type": "string",
+            "description": "日程标题"
+          },
+          "description": {
+            "type": "string",
+            "description": "日程描述，最长 2000 字符"
+          },
+          "location": {
+            "type": "string",
+            "description": "地点名称"
+          },
+          "reminders": {
+            "type": "string",
+            "description": "提醒时间，单位为分钟，多个用逗号分隔"
+          },
+          "visibility": {
+            "type": "string",
+            "description": "可见性"
+          },
+          "free_busy_status": {
+            "type": "string",
+            "description": "忙闲状态"
+          },
+          "recurrence_body": {
+            "type": "string",
+            "description": "重复规则 JSON"
+          },
+          "online_meeting_body": {
+            "type": "string",
+            "description": "在线会议配置 JSON"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "calendar_id",
+          "start",
+          "end"
+        ]
+      },
+      "effect": "write",
+      "retry": "never",
+      "confirmation": "not_required",
+      "dispatcher": "execute_write_command",
+      "cli": {
+        "command": [
+          "calendar",
+          "event",
+          "create"
+        ],
+        "args": [
+          "calendar_id"
+        ],
+        "flags": {
+          "start": "start",
+          "end": "end",
+          "name": "name",
+          "description": "description",
+          "location": "location",
+          "reminders": "reminders",
+          "visibility": "visibility",
+          "free_busy_status": "free-busy-status",
+          "recurrence_body": "recurrence-body",
+          "online_meeting_body": "online-meeting-body"
+        }
+      }
+    },
+    {
+      "name": "calendar.event-room.list",
+      "summary": "查询日程的会议室列表",
+      "description": "获取指定日程关联的会议室列表。",
+      "http": "GET /v7/calendars/{calendar_id}/events/{event_id}/meeting_rooms",
+      "examples": [
+        {
+          "description": "查询主日历下某日程的会议室列表",
+          "arguments": {
+            "calendar_id": "primary",
+            "event_id": "event_id_xxx"
+          }
+        }
+      ],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "calendar_id": {
+            "type": "string",
+            "description": "日历 id，可使用 primary 指代主日历"
+          },
+          "event_id": {
+            "type": "string",
+            "description": "日程 id"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "calendar_id",
+          "event_id"
+        ]
+      },
+      "effect": "read",
+      "retry": "safe",
+      "confirmation": "not_required",
+      "dispatcher": "execute_read_command",
+      "cli": {
+        "command": [
+          "calendar",
+          "event-room",
+          "list"
+        ],
+        "args": [
+          "calendar_id",
+          "event_id"
+        ],
+        "flags": {}
+      }
+    },
+    {
+      "name": "calendar.event-room.add",
+      "summary": "批量添加日程会议室",
+      "description": "为指定日程批量添加会议室，最多 40 个。",
+      "http": "POST /v7/calendars/{calendar_id}/events/{event_id}/meeting_rooms/batch_create",
+      "examples": [
+        {
+          "description": "为日程批量添加两个会议室",
+          "arguments": {
+            "room_ids": "room_1,room_2",
+            "calendar_id": "primary",
+            "event_id": "event_id_xxx"
+          }
+        }
+      ],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "calendar_id": {
+            "type": "string",
+            "description": "日历 id，可使用 primary 指代主日历"
+          },
+          "event_id": {
+            "type": "string",
+            "description": "日程 id"
+          },
+          "room_ids": {
+            "type": "string",
+            "description": "会议室 id，多个用逗号分隔，最多 40 个"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "calendar_id",
+          "event_id",
+          "room_ids"
+        ]
+      },
+      "effect": "write",
+      "retry": "never",
+      "confirmation": "not_required",
+      "dispatcher": "execute_write_command",
+      "cli": {
+        "command": [
+          "calendar",
+          "event-room",
+          "add"
+        ],
+        "args": [
+          "calendar_id",
+          "event_id"
+        ],
+        "flags": {
+          "room_ids": "room-ids"
+        }
+      }
+    },
+    {
+      "name": "calendar.event-room.remove",
+      "summary": "批量删除日程会议室",
+      "description": "从指定日程中批量移除会议室，最多 50 个。",
+      "http": "POST /v7/calendars/{calendar_id}/events/{event_id}/meeting_rooms/batch_delete",
+      "examples": [
+        {
+          "description": "从日程中移除指定的会议室",
+          "arguments": {
+            "room_ids": "room_1",
+            "calendar_id": "primary",
+            "event_id": "event_id_xxx"
+          }
+        }
+      ],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "calendar_id": {
+            "type": "string",
+            "description": "日历 id，可使用 primary 指代主日历"
+          },
+          "event_id": {
+            "type": "string",
+            "description": "日程 id"
+          },
+          "room_ids": {
+            "type": "string",
+            "description": "会议室 id，多个用逗号分隔，最多 50 个"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "calendar_id",
+          "event_id",
+          "room_ids"
+        ]
+      },
+      "effect": "destructive",
+      "retry": "never",
+      "confirmation": "user_required",
+      "dispatcher": "execute_destructive_command",
+      "cli": {
+        "command": [
+          "calendar",
+          "event-room",
+          "remove"
+        ],
+        "args": [
+          "calendar_id",
+          "event_id"
+        ],
+        "flags": {
+          "room_ids": "room-ids"
+        }
+      }
+    },
+    {
+      "name": "calendar.create",
+      "summary": "创建日历",
+      "description": "创建一个新日历。",
+      "http": "POST /v7/calendars/create",
+      "examples": [
+        {
+          "description": "创建一个名为\"项目日历\"的日历",
+          "arguments": {
+            "name": "项目日历"
+          }
+        }
+      ],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "日历标题，长度 1–40"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "name"
+        ]
+      },
+      "effect": "write",
+      "retry": "never",
+      "confirmation": "not_required",
+      "dispatcher": "execute_write_command",
+      "cli": {
+        "command": [
+          "calendar",
+          "create"
+        ],
+        "args": [],
+        "flags": {
+          "name": "name"
+        }
+      }
+    },
+    {
+      "name": "calendar.get",
+      "summary": "查看日历",
+      "description": "查看指定日历的详细信息。",
+      "http": "GET /v7/calendars/{calendar_id}",
+      "examples": [
+        {
+          "description": "查看主日历信息",
+          "arguments": {
+            "calendar_id": "primary"
+          }
+        },
+        {
+          "description": "查看指定日历信息",
+          "arguments": {
+            "calendar_id": "cal_xxx"
+          }
+        }
+      ],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "calendar_id": {
+            "type": "string",
+            "description": "日历 id，可使用 primary 指代主日历"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "calendar_id"
+        ]
+      },
+      "effect": "read",
+      "retry": "safe",
+      "confirmation": "not_required",
+      "dispatcher": "execute_read_command",
+      "cli": {
+        "command": [
+          "calendar",
+          "get"
+        ],
+        "args": [
+          "calendar_id"
+        ],
+        "flags": {}
+      }
+    },
+    {
+      "name": "calendar.update",
+      "summary": "修改日历",
+      "description": "修改指定日历的标题。",
+      "http": "POST /v7/calendars/{calendar_id}/update",
+      "examples": [
+        {
+          "description": "修改日历标题",
+          "arguments": {
+            "name": "新名称",
+            "calendar_id": "cal_xxx"
+          }
+        }
+      ],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "calendar_id": {
+            "type": "string",
+            "description": "日历 id"
+          },
+          "name": {
+            "type": "string",
+            "description": "新的日历标题，长度 1–40"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "calendar_id"
+        ]
+      },
+      "effect": "write",
+      "retry": "never",
+      "confirmation": "not_required",
+      "dispatcher": "execute_write_command",
+      "cli": {
+        "command": [
+          "calendar",
+          "update"
+        ],
+        "args": [
+          "calendar_id"
+        ],
+        "flags": {
+          "name": "name"
+        }
+      }
+    },
+    {
+      "name": "calendar.delete",
+      "summary": "删除日历",
+      "description": "删除指定日历。",
+      "http": "POST /v7/calendars/{calendar_id}/delete",
+      "examples": [
+        {
+          "description": "删除指定日历",
+          "arguments": {
+            "calendar_id": "cal_xxx"
+          }
+        }
+      ],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "calendar_id": {
+            "type": "string",
+            "description": "日历 id"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "calendar_id"
+        ]
+      },
+      "effect": "destructive",
+      "retry": "never",
+      "confirmation": "user_required",
+      "dispatcher": "execute_destructive_command",
+      "cli": {
+        "command": [
+          "calendar",
+          "delete"
+        ],
+        "args": [
+          "calendar_id"
+        ],
+        "flags": {}
+      }
+    },
+    {
+      "name": "calendar.subscribe",
+      "summary": "订阅日历",
+      "description": "订阅指定日历。",
+      "http": "POST /v7/calendars/{calendar_id}/subscribe",
+      "examples": [
+        {
+          "description": "订阅指定日历",
+          "arguments": {
+            "calendar_id": "cal_xxx"
+          }
+        }
+      ],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "calendar_id": {
+            "type": "string",
+            "description": "日历 id"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "calendar_id"
+        ]
+      },
+      "effect": "write",
+      "retry": "never",
+      "confirmation": "not_required",
+      "dispatcher": "execute_write_command",
+      "cli": {
+        "command": [
+          "calendar",
+          "subscribe"
+        ],
+        "args": [
+          "calendar_id"
+        ],
+        "flags": {}
+      }
+    },
+    {
+      "name": "calendar.unsubscribe",
+      "summary": "取消订阅日历",
+      "description": "取消订阅指定日历。",
+      "http": "POST /v7/calendars/{calendar_id}/unsubscribe",
+      "examples": [
+        {
+          "description": "取消订阅指定日历",
+          "arguments": {
+            "calendar_id": "cal_xxx"
+          }
+        }
+      ],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "calendar_id": {
+            "type": "string",
+            "description": "日历 id"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "calendar_id"
+        ]
+      },
+      "effect": "write",
+      "retry": "never",
+      "confirmation": "not_required",
+      "dispatcher": "execute_write_command",
+      "cli": {
+        "command": [
+          "calendar",
+          "unsubscribe"
+        ],
+        "args": [
+          "calendar_id"
+        ],
+        "flags": {}
+      }
+    },
+    {
+      "name": "calendar.event.list",
+      "summary": "查询日程列表",
+      "description": "查询指定日历下的日程列表，支持按时间区间筛选与增量同步。",
+      "http": "GET /v7/calendars/{calendar_id}/events",
+      "examples": [
+        {
+          "description": "查询主日历下的日程列表",
+          "arguments": {
+            "calendar_id": "primary"
+          }
+        },
+        {
+          "description": "查询指定时间区间内的日程",
+          "arguments": {
+            "start": "2024-01-01T00:00:00+08:00",
+            "end": "2024-01-31T23:59:59+08:00",
+            "calendar_id": "primary"
+          }
+        },
+        {
+          "description": "查询日程列表并设置每页数量",
+          "arguments": {
+            "page_size": 50,
+            "calendar_id": "primary"
+          }
+        }
+      ],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "calendar_id": {
+            "type": "string",
+            "description": "日历 id，可使用 primary 指代主日历"
+          },
+          "start": {
+            "type": "string",
+            "description": "起始时间，RFC3339 格式，与 --end 配合使用，区间不超过 31 天"
+          },
+          "end": {
+            "type": "string",
+            "description": "结束时间，RFC3339 格式"
+          },
+          "page_token": {
+            "type": "string",
+            "description": "分页标记"
+          },
+          "page_size": {
+            "type": "integer",
+            "description": "每页数量，1–100，默认 30",
+            "default": 30
+          },
+          "sync_token": {
+            "type": "string",
+            "description": "增量同步 token"
+          },
+          "anchor_time": {
+            "type": "string",
+            "description": "锚点时间，RFC3339 格式"
+          },
+          "with_cancelled": {
+            "type": "boolean",
+            "description": "增量同步时是否包含已取消的日程"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "calendar_id"
+        ]
+      },
+      "effect": "read",
+      "retry": "safe",
+      "confirmation": "not_required",
+      "dispatcher": "execute_read_command",
+      "cli": {
+        "command": [
+          "calendar",
+          "event",
+          "list"
+        ],
+        "args": [
+          "calendar_id"
+        ],
+        "flags": {
+          "start": "start",
+          "end": "end",
+          "page_token": "page-token",
+          "page_size": "page-size",
+          "sync_token": "sync-token",
+          "anchor_time": "anchor-time",
+          "with_cancelled": "with-cancelled"
+        }
+      }
+    },
+    {
+      "name": "calendar.event.get",
+      "summary": "查询日程",
+      "description": "查询指定日程的详细信息。",
+      "http": "GET /v7/calendars/{calendar_id}/events/{event_id}",
+      "examples": [
+        {
+          "description": "查看主日历下某日程的详细信息",
+          "arguments": {
+            "calendar_id": "primary",
+            "event_id": "evt_xxx"
+          }
+        }
+      ],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "calendar_id": {
+            "type": "string",
+            "description": "日历 id，可使用 primary 指代主日历"
+          },
+          "event_id": {
+            "type": "string",
+            "description": "日程 id"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "calendar_id",
+          "event_id"
+        ]
+      },
+      "effect": "read",
+      "retry": "safe",
+      "confirmation": "not_required",
+      "dispatcher": "execute_read_command",
+      "cli": {
+        "command": [
+          "calendar",
+          "event",
+          "get"
+        ],
+        "args": [
+          "calendar_id",
+          "event_id"
+        ],
+        "flags": {}
+      }
+    },
+    {
+      "name": "calendar.event.update",
+      "summary": "修改日程",
+      "description": "修改指定日程，支持增量更新。对于重复日程，可通过 --mod-type 指定修改范围。",
+      "http": "POST /v7/calendars/{calendar_id}/events/{event_id}/update",
+      "examples": [
+        {
+          "description": "修改日程标题",
+          "arguments": {
+            "name": "新标题",
+            "calendar_id": "primary",
+            "event_id": "evt_xxx"
+          }
+        },
+        {
+          "description": "修改重复日程的所有实例时间",
+          "arguments": {
+            "start": "2024-01-16T14:30:00+08:00",
+            "end": "2024-01-16T15:30:00+08:00",
+            "mod_type": "all",
+            "calendar_id": "primary",
+            "event_id": "evt_xxx"
+          }
+        }
+      ],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "calendar_id": {
+            "type": "string",
+            "description": "日历 id，可使用 primary 指代主日历"
+          },
+          "event_id": {
+            "type": "string",
+            "description": "日程 id"
+          },
+          "name": {
+            "type": "string",
+            "description": "日程标题"
+          },
+          "description": {
+            "type": "string",
+            "description": "日程描述"
+          },
+          "start": {
+            "type": "string",
+            "description": "起始时间，RFC3339 格式"
+          },
+          "end": {
+            "type": "string",
+            "description": "结束时间，RFC3339 格式"
+          },
+          "location": {
+            "type": "string",
+            "description": "地点名称"
+          },
+          "reminders": {
+            "type": "string",
+            "description": "提醒时间，单位为分钟，多个用逗号分隔"
+          },
+          "visibility": {
+            "type": "string",
+            "description": "可见性"
+          },
+          "free_busy_status": {
+            "type": "string",
+            "description": "忙闲状态"
+          },
+          "mod_type": {
+            "type": "string",
+            "description": "重复日程修改范围，可选 one 或 all"
+          },
+          "which_day_time": {
+            "type": "string",
+            "description": "重复日程中要改的那一天的开始时间（毫秒时间戳），mod-type=one 时必填"
+          },
+          "no_notification": {
+            "type": "boolean",
+            "description": "不向参与者发更新通知"
+          },
+          "recurrence_body": {
+            "type": "string",
+            "description": "重复规则 JSON"
+          },
+          "online_meeting_body": {
+            "type": "string",
+            "description": "在线会议配置 JSON"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "calendar_id",
+          "event_id"
+        ]
+      },
+      "effect": "write",
+      "retry": "never",
+      "confirmation": "not_required",
+      "dispatcher": "execute_write_command",
+      "cli": {
+        "command": [
+          "calendar",
+          "event",
+          "update"
+        ],
+        "args": [
+          "calendar_id",
+          "event_id"
+        ],
+        "flags": {
+          "name": "name",
+          "description": "description",
+          "start": "start",
+          "end": "end",
+          "location": "location",
+          "reminders": "reminders",
+          "visibility": "visibility",
+          "free_busy_status": "free-busy-status",
+          "mod_type": "mod-type",
+          "which_day_time": "which-day-time",
+          "no_notification": "no-notification",
+          "recurrence_body": "recurrence-body",
+          "online_meeting_body": "online-meeting-body"
+        }
+      }
+    },
+    {
+      "name": "calendar.event.delete",
+      "summary": "删除日程",
+      "description": "删除指定日程。对于重复日程，可通过 --mod-type 指定删除范围。",
+      "http": "POST /v7/calendars/{calendar_id}/events/{event_id}/delete",
+      "examples": [
+        {
+          "description": "删除指定日程",
+          "arguments": {
+            "calendar_id": "primary",
+            "event_id": "evt_xxx"
+          }
+        },
+        {
+          "description": "删除重复日程的所有实例",
+          "arguments": {
+            "mod_type": "all",
+            "calendar_id": "primary",
+            "event_id": "evt_xxx"
+          }
+        }
+      ],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "calendar_id": {
+            "type": "string",
+            "description": "日历 id，可使用 primary 指代主日历"
+          },
+          "event_id": {
+            "type": "string",
+            "description": "日程 id"
+          },
+          "mod_type": {
+            "type": "string",
+            "description": "重复日程删除范围，可选 one 或 all"
+          },
+          "which_day_time": {
+            "type": "string",
+            "description": "重复日程中要删的那一天的开始时间（毫秒时间戳），mod-type=one 时必填"
+          },
+          "no_notification": {
+            "type": "boolean",
+            "description": "不向参与者发通知"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "calendar_id",
+          "event_id"
+        ]
+      },
+      "effect": "destructive",
+      "retry": "never",
+      "confirmation": "user_required",
+      "dispatcher": "execute_destructive_command",
+      "cli": {
+        "command": [
+          "calendar",
+          "event",
+          "delete"
+        ],
+        "args": [
+          "calendar_id",
+          "event_id"
+        ],
+        "flags": {
+          "mod_type": "mod-type",
+          "which_day_time": "which-day-time",
+          "no_notification": "no-notification"
+        }
+      }
+    },
+    {
+      "name": "calendar.event-minutes.create",
+      "summary": "创建会议纪要",
+      "description": "为指定日程创建会议纪要，纪要以文档形式展示，成功创建后会返回纪要文档 URL。日程内至少需要有 1 个参与人。",
+      "http": "POST /v7/calendars/{calendar_id}/events/{event_id}/meeting_minutes/create",
+      "examples": [
+        {
+          "description": "为指定日程创建会议纪要",
+          "arguments": {
+            "calendar_id": "primary",
+            "event_id": "evt_xxx"
+          }
+        }
+      ],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "calendar_id": {
+            "type": "string",
+            "description": "日历 id，可使用 primary 指代主日历"
+          },
+          "event_id": {
+            "type": "string",
+            "description": "日程 id"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "calendar_id",
+          "event_id"
+        ]
+      },
+      "effect": "write",
+      "retry": "never",
+      "confirmation": "not_required",
+      "dispatcher": "execute_write_command",
+      "cli": {
+        "command": [
+          "calendar",
+          "event-minutes",
+          "create"
+        ],
+        "args": [
+          "calendar_id",
+          "event_id"
+        ],
+        "flags": {}
+      }
+    },
+    {
+      "name": "calendar.event.search",
+      "summary": "搜索日程",
+      "description": "在指定日历中搜索日程。",
+      "http": "POST /v7/calendars/{calendar_id}/events/search",
+      "examples": [
+        {
+          "description": "在主日历中搜索包含\"评审\"的日程",
+          "arguments": {
+            "keyword": "评审",
+            "calendar_id": "primary"
+          }
+        }
+      ],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "calendar_id": {
+            "type": "string",
+            "description": "日历 id，可使用 primary 指代主日历"
+          },
+          "keyword": {
+            "type": "string",
+            "description": "搜索关键词，长度 1–100"
+          },
+          "page_size": {
+            "type": "integer",
+            "description": "每页数量，1–500，默认 200",
+            "default": 200
+          },
+          "page_token": {
+            "type": "string",
+            "description": "分页标记"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "calendar_id",
+          "keyword"
+        ]
+      },
+      "effect": "read",
+      "retry": "safe",
+      "confirmation": "not_required",
+      "dispatcher": "execute_read_command",
+      "cli": {
+        "command": [
+          "calendar",
+          "event",
+          "search"
+        ],
+        "args": [
+          "calendar_id"
+        ],
+        "flags": {
+          "keyword": "keyword",
+          "page_size": "page-size",
+          "page_token": "page-token"
+        }
+      }
+    },
+    {
+      "name": "calendar.event.respond",
+      "summary": "答复日程邀请",
+      "description": "答复日程邀请，支持接受、拒绝、暂定。",
+      "http": "POST /v7/calendars/{calendar_id}/events/{event_id}/respond",
+      "examples": [
+        {
+          "description": "接受日程邀请",
+          "arguments": {
+            "status": "accepted",
+            "which_day_time": "1705305000000",
+            "calendar_id": "primary",
+            "event_id": "evt_xxx"
+          }
+        },
+        {
+          "description": "拒绝日程邀请",
+          "arguments": {
+            "status": "declined",
+            "which_day_time": "1705305000000",
+            "calendar_id": "primary",
+            "event_id": "evt_xxx"
+          }
+        }
+      ],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "calendar_id": {
+            "type": "string",
+            "description": "日历 id，可使用 primary 指代主日历"
+          },
+          "event_id": {
+            "type": "string",
+            "description": "日程 id"
+          },
+          "status": {
+            "type": "string",
+            "description": "答复状态，可选 accepted、declined、tentative"
+          },
+          "mod_type": {
+            "type": "string",
+            "description": "答复范围，可选 normal、one、all",
+            "default": "normal"
+          },
+          "which_day_time": {
+            "type": "string",
+            "description": "日程开始时间戳（毫秒）"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "calendar_id",
+          "event_id",
+          "status",
+          "which_day_time"
+        ]
+      },
+      "effect": "write",
+      "retry": "never",
+      "confirmation": "not_required",
+      "dispatcher": "execute_write_command",
+      "cli": {
+        "command": [
+          "calendar",
+          "event",
+          "respond"
+        ],
+        "args": [
+          "calendar_id",
+          "event_id"
+        ],
+        "flags": {
+          "status": "status",
+          "mod_type": "mod-type",
+          "which_day_time": "which-day-time"
+        }
+      }
+    },
+    {
+      "name": "calendar.event-instance.list",
+      "summary": "查询日程实例列表",
+      "description": "查询指定日历下的日程实例列表（含重复日程展开后的实例）。",
+      "http": "GET /v7/calendars/{calendar_id}/event_instances",
+      "examples": [
+        {
+          "description": "查询主日历下指定时间区间内的日程实例",
+          "arguments": {
+            "start": "2024-01-01T00:00:00+08:00",
+            "end": "2024-01-31T23:59:59+08:00",
+            "calendar_id": "primary"
+          }
+        }
+      ],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "calendar_id": {
+            "type": "string",
+            "description": "日历 id，可使用 primary 指代主日历"
+          },
+          "start": {
+            "type": "string",
+            "description": "起始时间，RFC3339 格式"
+          },
+          "end": {
+            "type": "string",
+            "description": "结束时间，RFC3339 格式"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "calendar_id"
+        ]
+      },
+      "effect": "read",
+      "retry": "safe",
+      "confirmation": "not_required",
+      "dispatcher": "execute_read_command",
+      "cli": {
+        "command": [
+          "calendar",
+          "event-instance",
+          "list"
+        ],
+        "args": [
+          "calendar_id"
+        ],
+        "flags": {
+          "start": "start",
+          "end": "end"
+        }
+      }
+    },
+    {
+      "name": "calendar.event-instance.get",
+      "summary": "查询日程实例",
+      "description": "查询指定日程的实例列表（重复日程展开后的各个实例）。",
+      "http": "GET /v7/calendars/{calendar_id}/events/{event_id}/event_instances",
+      "examples": [
+        {
+          "description": "查询指定日程在某时间区间内的所有实例",
+          "arguments": {
+            "start": "2024-01-01T00:00:00+08:00",
+            "end": "2024-03-31T23:59:59+08:00",
+            "calendar_id": "primary",
+            "event_id": "evt_xxx"
+          }
+        }
+      ],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "calendar_id": {
+            "type": "string",
+            "description": "日历 id，可使用 primary 指代主日历"
+          },
+          "event_id": {
+            "type": "string",
+            "description": "日程 id"
+          },
+          "start": {
+            "type": "string",
+            "description": "起始时间，RFC3339 格式"
+          },
+          "end": {
+            "type": "string",
+            "description": "结束时间，RFC3339 格式"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "calendar_id",
+          "event_id"
+        ]
+      },
+      "effect": "read",
+      "retry": "safe",
+      "confirmation": "not_required",
+      "dispatcher": "execute_read_command",
+      "cli": {
+        "command": [
+          "calendar",
+          "event-instance",
+          "get"
+        ],
+        "args": [
+          "calendar_id",
+          "event_id"
+        ],
+        "flags": {
+          "start": "start",
+          "end": "end"
+        }
+      }
+    },
+    {
+      "name": "calendar.event-attendee.list",
+      "summary": "获取日程参与者列表",
+      "description": "获取指定日程的参与者列表。",
+      "http": "GET /v7/calendars/{calendar_id}/events/{event_id}/attendees",
+      "examples": [
+        {
+          "description": "查询日程的参与者列表",
+          "arguments": {
+            "calendar_id": "primary",
+            "event_id": "evt_xxx"
+          }
+        }
+      ],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "calendar_id": {
+            "type": "string",
+            "description": "日历 id，可使用 primary 指代主日历"
+          },
+          "event_id": {
+            "type": "string",
+            "description": "日程 id"
+          },
+          "page_token": {
+            "type": "string",
+            "description": "分页标记"
+          },
+          "page_size": {
+            "type": "integer",
+            "description": "每页数量，1–100"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "calendar_id",
+          "event_id"
+        ]
+      },
+      "effect": "read",
+      "retry": "safe",
+      "confirmation": "not_required",
+      "dispatcher": "execute_read_command",
+      "cli": {
+        "command": [
+          "calendar",
+          "event-attendee",
+          "list"
+        ],
+        "args": [
+          "calendar_id",
+          "event_id"
+        ],
+        "flags": {
+          "page_token": "page-token",
+          "page_size": "page-size"
+        }
+      }
+    },
+    {
+      "name": "calendar.event-attendee.add",
+      "summary": "添加日程参与者",
+      "description": "为指定日程批量添加参与者，最多 200 个。",
+      "http": "POST /v7/calendars/{calendar_id}/events/{event_id}/attendees/batch_create",
+      "examples": [
+        {
+          "description": "为日程添加三个用户参与者",
+          "arguments": {
+            "user_ids": "u1,u2,u3",
+            "calendar_id": "primary",
+            "event_id": "evt_xxx"
+          }
+        },
+        {
+          "description": "通过高级 JSON 参数添加第三方邮箱参与者",
+          "arguments": {
+            "attendees_body": "[{\"type\":\"third_party_email\",\"third_party_email\":\"guest@example.com\"}]",
+            "calendar_id": "primary",
+            "event_id": "evt_xxx"
+          }
+        }
+      ],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "calendar_id": {
+            "type": "string",
+            "description": "日历 id，可使用 primary 指代主日历"
+          },
+          "event_id": {
+            "type": "string",
+            "description": "日程 id"
+          },
+          "user_ids": {
+            "type": "string",
+            "description": "用户 ID，多个用逗号分隔"
+          },
+          "no_notification": {
+            "type": "boolean",
+            "description": "不发送通知"
+          },
+          "attendees_body": {
+            "type": "string",
+            "description": "高级参数，完整参与者 JSON 数组（支持 user、group、third_party_email 类型）"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "calendar_id",
+          "event_id"
+        ]
+      },
+      "effect": "write",
+      "retry": "never",
+      "confirmation": "user_required",
+      "dispatcher": "execute_confirmed_write_command",
+      "cli": {
+        "command": [
+          "calendar",
+          "event-attendee",
+          "add"
+        ],
+        "args": [
+          "calendar_id",
+          "event_id"
+        ],
+        "flags": {
+          "user_ids": "user-ids",
+          "no_notification": "no-notification",
+          "attendees_body": "attendees-body"
+        }
+      }
+    },
+    {
+      "name": "calendar.event-attendee.remove",
+      "summary": "删除日程参与者",
+      "description": "从指定日程中批量删除参与者。",
+      "http": "POST /v7/calendars/{calendar_id}/events/{event_id}/attendees/batch_delete",
+      "examples": [
+        {
+          "description": "从日程中移除两个用户参与者",
+          "arguments": {
+            "user_ids": "u1,u2",
+            "calendar_id": "primary",
+            "event_id": "evt_xxx"
+          }
+        }
+      ],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "calendar_id": {
+            "type": "string",
+            "description": "日历 id，可使用 primary 指代主日历"
+          },
+          "event_id": {
+            "type": "string",
+            "description": "日程 id"
+          },
+          "user_ids": {
+            "type": "string",
+            "description": "用户 ID，多个用逗号分隔"
+          },
+          "no_notification": {
+            "type": "boolean",
+            "description": "不发送通知"
+          },
+          "attendees_body": {
+            "type": "string",
+            "description": "高级参数，完整参与者 JSON 数组"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "calendar_id",
+          "event_id"
+        ]
+      },
+      "effect": "destructive",
+      "retry": "never",
+      "confirmation": "user_required",
+      "dispatcher": "execute_destructive_command",
+      "cli": {
+        "command": [
+          "calendar",
+          "event-attendee",
+          "remove"
+        ],
+        "args": [
+          "calendar_id",
+          "event_id"
+        ],
+        "flags": {
+          "user_ids": "user-ids",
+          "no_notification": "no-notification",
+          "attendees_body": "attendees-body"
+        }
+      }
+    },
+    {
+      "name": "calendar.free-busy.list",
+      "summary": "查看日程忙闲",
+      "description": "查看指定用户或会议室在某时间段内的忙闲状态，时间区间不超过 7 天。",
+      "http": "GET /v7/free_busy_list",
+      "examples": [
+        {
+          "description": "查看两个用户在某天的忙闲状态",
+          "arguments": {
+            "start": "2024-01-15T00:00:00+08:00",
+            "end": "2024-01-15T23:59:59+08:00",
+            "user_ids": "u1,u2"
+          }
+        }
+      ],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "start": {
+            "type": "string",
+            "description": "起始时间，RFC3339 格式"
+          },
+          "end": {
+            "type": "string",
+            "description": "结束时间，RFC3339 格式，与 --start 间隔不超过 7 天"
+          },
+          "user_ids": {
+            "type": "string",
+            "description": "用户 ID，多个用逗号分隔，最多 50 个"
+          },
+          "room_ids": {
+            "type": "string",
+            "description": "会议室 ID，多个用逗号分隔，最多 50 个"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "start",
+          "end"
+        ]
+      },
+      "effect": "read",
+      "retry": "safe",
+      "confirmation": "not_required",
+      "dispatcher": "execute_read_command",
+      "cli": {
+        "command": [
+          "calendar",
+          "free-busy",
+          "list"
+        ],
+        "args": [],
+        "flags": {
+          "start": "start",
+          "end": "end",
+          "user_ids": "user-ids",
+          "room_ids": "room-ids"
+        }
+      }
+    },
+    {
+      "name": "calendar.primary.batch-get",
+      "summary": "批量获取主日历",
+      "description": "批量获取指定用户的主日历信息，最多 20 个用户。",
+      "http": "POST /v7/calendars/primary/batch_get",
+      "examples": [
+        {
+          "description": "批量获取三个用户的主日历信息",
+          "arguments": {
+            "user_ids": "u1,u2,u3"
+          }
+        }
+      ],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "user_ids": {
+            "type": "string",
+            "description": "用户 ID，多个用逗号分隔，最多 20 个"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "user_ids"
+        ]
+      },
+      "effect": "read",
+      "retry": "safe",
+      "confirmation": "not_required",
+      "dispatcher": "execute_read_command",
+      "cli": {
+        "command": [
+          "calendar",
+          "primary",
+          "batch-get"
+        ],
+        "args": [],
+        "flags": {
+          "user_ids": "user-ids"
+        }
+      }
+    },
+    {
+      "name": "im.chat.list",
+      "summary": "获取会话列表",
+      "description": "获取用户会话列表，支持分页。",
+      "http": "GET /v7/chats",
+      "examples": [
+        {
+          "description": "查询会话列表",
+          "arguments": {
+            "page_size": 20
+          }
+        }
+      ],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "page_size": {
+            "type": "integer",
+            "description": "每页数量，1–100"
+          },
+          "page_token": {
+            "type": "string",
+            "description": "分页标记"
+          }
+        },
+        "additionalProperties": false
+      },
+      "effect": "read",
+      "retry": "safe",
+      "confirmation": "not_required",
+      "dispatcher": "execute_read_command",
+      "cli": {
+        "command": [
+          "im",
+          "chat",
+          "list"
+        ],
+        "args": [],
+        "flags": {
+          "page_size": "page-size",
+          "page_token": "page-token"
+        }
+      }
+    },
+    {
+      "name": "im.unread-chat.count",
+      "summary": "获取未读消息数",
+      "description": "获取用户最近会话消息未读数。仅支持 delegated 身份。",
+      "http": "GET /v7/chats/unread_count",
+      "examples": [
+        {
+          "description": "查看未读消息数",
+          "arguments": {}
+        }
+      ],
+      "input_schema": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      },
+      "effect": "read",
+      "retry": "safe",
+      "confirmation": "not_required",
+      "dispatcher": "execute_read_command",
+      "cli": {
+        "command": [
+          "im",
+          "unread-chat",
+          "count"
+        ],
+        "args": [],
+        "flags": {}
+      }
+    },
+    {
+      "name": "im.chat-member.add",
+      "summary": "添加群成员",
+      "description": "批量添加群成员。",
+      "http": "POST /v7/chats/{chat_id}/members/batch_create",
+      "examples": [
+        {
+          "description": "向群中添加三个成员",
+          "arguments": {
+            "user_ids": "u1,u2,u3",
+            "chat_id": "chat_xxx"
+          }
+        }
+      ],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "chat_id": {
+            "type": "string",
+            "description": "会话 ID"
+          },
+          "user_ids": {
+            "type": "string",
+            "description": "成员用户 ID，多个用逗号分隔，最多 100 个"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "chat_id",
+          "user_ids"
+        ]
+      },
+      "effect": "write",
+      "retry": "never",
+      "confirmation": "user_required",
+      "dispatcher": "execute_confirmed_write_command",
+      "cli": {
+        "command": [
+          "im",
+          "chat-member",
+          "add"
+        ],
+        "args": [
+          "chat_id"
+        ],
+        "flags": {
+          "user_ids": "user-ids"
+        }
+      }
+    },
+    {
+      "name": "im.chat-member.remove",
+      "summary": "删除群成员",
+      "description": "批量删除群成员。",
+      "http": "POST /v7/chats/{chat_id}/members/batch_delete",
+      "examples": [
+        {
+          "description": "从群中移除两个成员",
+          "arguments": {
+            "user_ids": "u1,u2",
+            "chat_id": "chat_xxx"
+          }
+        }
+      ],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "chat_id": {
+            "type": "string",
+            "description": "会话 ID"
+          },
+          "user_ids": {
+            "type": "string",
+            "description": "成员用户 ID，多个用逗号分隔，最多 100 个"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "chat_id",
+          "user_ids"
+        ]
+      },
+      "effect": "destructive",
+      "retry": "never",
+      "confirmation": "user_required",
+      "dispatcher": "execute_destructive_command",
+      "cli": {
+        "command": [
+          "im",
+          "chat-member",
+          "remove"
+        ],
+        "args": [
+          "chat_id"
+        ],
+        "flags": {
+          "user_ids": "user-ids"
+        }
+      }
+    },
+    {
+      "name": "im.chat-message.reply",
+      "summary": "回复消息",
+      "description": "回复指定消息。默认回复纯文本。",
+      "http": "POST /v7/chats/{chat_id}/messages/{message_id}/reply",
+      "examples": [
+        {
+          "description": "回复一条纯文本消息",
+          "arguments": {
+            "text": "收到",
+            "chat_id": "chat_xxx",
+            "message_id": "msg_xxx"
+          }
+        }
+      ],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "chat_id": {
+            "type": "string",
+            "description": "会话 ID"
+          },
+          "message_id": {
+            "type": "string",
+            "description": "被回复的消息 ID"
+          },
+          "text": {
+            "type": "string",
+            "description": "回复的文本内容"
+          },
+          "text_format": {
+            "type": "string",
+            "description": "文本格式，可选 plain 或 markdown",
+            "default": "plain"
+          },
+          "mentions_body": {
+            "type": "string",
+            "description": "高级参数，传入 mentions JSON"
+          },
+          "id_type": {
+            "type": "string",
+            "description": "高级参数，对应请求头 X-Kso-Id-Type",
+            "default": "internal"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "chat_id",
+          "message_id",
+          "text"
+        ]
+      },
+      "effect": "write",
+      "retry": "never",
+      "confirmation": "user_required",
+      "dispatcher": "execute_confirmed_write_command",
+      "cli": {
+        "command": [
+          "im",
+          "chat-message",
+          "reply"
+        ],
+        "args": [
+          "chat_id",
+          "message_id"
+        ],
+        "flags": {
+          "text": "text",
+          "text_format": "text-format",
+          "mentions_body": "mentions-body",
+          "id_type": "id-type"
+        }
+      }
+    },
+    {
+      "name": "user.me",
+      "summary": "获取当前用户信息",
+      "description": "获取当前用户信息",
+      "http": "GET /v7/users/current",
+      "examples": [
+        {
+          "description": "获取当前用户信息",
+          "arguments": {}
+        }
+      ],
+      "input_schema": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      },
+      "effect": "read",
+      "retry": "safe",
+      "confirmation": "not_required",
+      "dispatcher": "execute_read_command",
+      "cli": {
+        "command": [
+          "user",
+          "me"
+        ],
+        "args": [],
+        "flags": {}
+      }
+    },
+    {
+      "name": "user.search",
+      "summary": "搜索企业用户",
+      "description": "搜索企业用户，支持按关键字和字段过滤。",
+      "http": "GET /v7/users/search",
+      "examples": [
+        {
+          "description": "搜索包含\"张\"的用户",
+          "arguments": {
+            "keyword": "张",
+            "page_size": 20
+          }
+        },
+        {
+          "description": "按邮箱搜索用户",
+          "arguments": {
+            "keyword": "zhang@example.com",
+            "page_size": 10,
+            "search_field": [
+              "email"
+            ]
+          }
+        }
+      ],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "keyword": {
+            "type": "string",
+            "description": "搜索关键字"
+          },
+          "page_size": {
+            "type": "integer",
+            "description": "分页大小"
+          },
+          "status": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "用户状态过滤，可选值：active、notactive、disabled、dimission",
+            "default": [
+              "active"
+            ]
+          },
+          "search_field": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "搜索字段，可选值：email、phone、user_name、login_name",
+            "default": [
+              "user_name"
+            ]
+          },
+          "search_source": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "搜索来源，可选值：company_user、enterprise_partner",
+            "default": [
+              "company_user"
+            ]
+          },
+          "search_source_v2": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "搜索来源 v2，可选值：company_user、enterprise_partner"
+          },
+          "user_type": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "用户类型，可选值：company_member、external_guest"
+          },
+          "page_token": {
+            "type": "string",
+            "description": "分页标记"
+          },
+          "with_total": {
+            "type": "boolean",
+            "description": "是否返回总数"
+          },
+          "id_type": {
+            "type": "string",
+            "description": "ID 类型"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "keyword"
+        ]
+      },
+      "effect": "read",
+      "retry": "safe",
+      "confirmation": "not_required",
+      "dispatcher": "execute_read_command",
+      "cli": {
+        "command": [
+          "user",
+          "search"
+        ],
+        "args": [],
+        "flags": {
+          "keyword": "keyword",
+          "page_size": "page-size",
+          "status": "status",
+          "search_field": "search-field",
+          "search_source": "search-source",
+          "search_source_v2": "search-source-v2",
+          "user_type": "user-type",
+          "page_token": "page-token",
+          "with_total": "with-total",
+          "id_type": "id-type"
+        }
+      }
+    },
+    {
+      "name": "mail.mailbox.list",
+      "summary": "获取邮箱列表",
+      "description": "获取当前用户的所有邮箱信息，支持分页。",
+      "http": "GET /v7/mailboxes",
+      "examples": [
+        {
+          "description": "查询当前用户的邮箱列表",
+          "arguments": {}
+        },
+        {
+          "description": "按分页查询邮箱列表",
+          "arguments": {
+            "page_size": 10
+          }
+        }
+      ],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "page_size": {
+            "type": "integer",
+            "description": "每页数量，1–100"
+          },
+          "page_token": {
+            "type": "string",
+            "description": "分页标记"
+          }
+        },
+        "additionalProperties": false
+      },
+      "effect": "read",
+      "retry": "safe",
+      "confirmation": "not_required",
+      "dispatcher": "execute_read_command",
+      "cli": {
+        "command": [
+          "mail",
+          "mailbox",
+          "list"
+        ],
+        "args": [],
+        "flags": {
+          "page_size": "page-size",
+          "page_token": "page-token"
+        }
+      }
+    },
+    {
+      "name": "mail.mailbox-folder.list",
+      "summary": "获取邮箱目录列表",
+      "description": "获取指定邮箱的所有目录。",
+      "http": "GET /v7/mailboxes/{mailbox_id}/folders",
+      "examples": [
+        {
+          "description": "查询邮箱的目录列表",
+          "arguments": {
+            "mailbox_id": "mbx_xxx"
+          }
+        }
+      ],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "mailbox_id": {
+            "type": "string",
+            "description": "邮箱 ID"
+          },
+          "page_size": {
+            "type": "integer",
+            "description": "每页数量，1–50，默认 10",
+            "default": 10
+          },
+          "page_token": {
+            "type": "string",
+            "description": "分页标记"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "mailbox_id"
+        ]
+      },
+      "effect": "read",
+      "retry": "safe",
+      "confirmation": "not_required",
+      "dispatcher": "execute_read_command",
+      "cli": {
+        "command": [
+          "mail",
+          "mailbox-folder",
+          "list"
+        ],
+        "args": [
+          "mailbox_id"
+        ],
+        "flags": {
+          "page_size": "page-size",
+          "page_token": "page-token"
+        }
+      }
+    },
+    {
+      "name": "mail.mailbox-subfolder.list",
+      "summary": "获取子目录列表",
+      "description": "获取指定目录下的所有子目录信息。",
+      "http": "GET /v7/mailboxes/{mailbox_id}/folders/{folder_id}/children",
+      "examples": [
+        {
+          "description": "查询指定目录下的子目录",
+          "arguments": {
+            "mailbox_id": "mbx_xxx",
+            "folder_id": "fld_xxx"
+          }
+        }
+      ],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "mailbox_id": {
+            "type": "string",
+            "description": "邮箱 ID"
+          },
+          "folder_id": {
+            "type": "string",
+            "description": "父目录ID"
+          },
+          "page_size": {
+            "type": "integer",
+            "description": "每页数量，1–50"
+          },
+          "page_token": {
+            "type": "string",
+            "description": "分页标记"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "mailbox_id",
+          "folder_id"
+        ]
+      },
+      "effect": "read",
+      "retry": "safe",
+      "confirmation": "not_required",
+      "dispatcher": "execute_read_command",
+      "cli": {
+        "command": [
+          "mail",
+          "mailbox-subfolder",
+          "list"
+        ],
+        "args": [
+          "mailbox_id",
+          "folder_id"
+        ],
+        "flags": {
+          "page_size": "page-size",
+          "page_token": "page-token"
+        }
+      }
+    },
+    {
+      "name": "mail.message.list",
+      "summary": "获取邮件列表",
+      "description": "获取指定邮箱某目录下的邮件列表。folder-id 可为目录 ID 或系统标识（inbox、drafts、sent、junk、trash）。",
+      "http": "GET /v7/mailboxes/{mailbox_id}/folders/{folder_id}/messages",
+      "examples": [
+        {
+          "description": "查询收件箱中的邮件列表",
+          "arguments": {
+            "page_size": 10,
+            "mailbox_id": "mbx_xxx",
+            "folder_id": "inbox"
+          }
+        },
+        {
+          "description": "查询收件箱中的未读邮件",
+          "arguments": {
+            "page_size": 5,
+            "filter": "unread",
+            "mailbox_id": "mbx_xxx",
+            "folder_id": "inbox"
+          }
+        }
+      ],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "mailbox_id": {
+            "type": "string",
+            "description": "邮箱 ID"
+          },
+          "folder_id": {
+            "type": "string",
+            "description": "目录 ID 或系统标识（inbox、drafts、sent、junk、trash）"
+          },
+          "page_size": {
+            "type": "integer",
+            "description": "每页数量，1–10"
+          },
+          "page_token": {
+            "type": "string",
+            "description": "分页标记"
+          },
+          "start": {
+            "type": "integer",
+            "description": "起始时间戳"
+          },
+          "end": {
+            "type": "integer",
+            "description": "结束时间戳"
+          },
+          "filter": {
+            "type": "string",
+            "description": "过滤条件，可选 unread、flagged，多个用逗号分隔"
+          },
+          "thread_id": {
+            "type": "string",
+            "description": "会话 ID，按会话筛选"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "mailbox_id",
+          "folder_id"
+        ]
+      },
+      "effect": "read",
+      "retry": "safe",
+      "confirmation": "not_required",
+      "dispatcher": "execute_read_command",
+      "cli": {
+        "command": [
+          "mail",
+          "message",
+          "list"
+        ],
+        "args": [
+          "mailbox_id",
+          "folder_id"
+        ],
+        "flags": {
+          "page_size": "page-size",
+          "page_token": "page-token",
+          "start": "start",
+          "end": "end",
+          "filter": "filter",
+          "thread_id": "thread-id"
+        }
+      }
+    },
+    {
+      "name": "mail.message.get",
+      "summary": "获取邮件详情",
+      "description": "获取一封邮件的详细内容。",
+      "http": "GET /v7/mailboxes/{mailbox_id}/folders/{folder_id}/messages/{message_id}",
+      "examples": [
+        {
+          "description": "查看一封邮件的详细内容",
+          "arguments": {
+            "mailbox_id": "mbx_xxx",
+            "folder_id": "inbox",
+            "message_id": "msg_xxx"
+          }
+        }
+      ],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "mailbox_id": {
+            "type": "string",
+            "description": "邮箱 ID"
+          },
+          "folder_id": {
+            "type": "string",
+            "description": "目录 ID 或系统标识"
+          },
+          "message_id": {
+            "type": "string",
+            "description": "邮件 ID"
+          },
+          "with_ocr_body": {
+            "type": "boolean",
+            "description": "是否返回 OCR 正文"
+          },
+          "with_importance_flag": {
+            "type": "boolean",
+            "description": "是否返回重要性标识"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "mailbox_id",
+          "folder_id",
+          "message_id"
+        ]
+      },
+      "effect": "read",
+      "retry": "safe",
+      "confirmation": "not_required",
+      "dispatcher": "execute_read_command",
+      "cli": {
+        "command": [
+          "mail",
+          "message",
+          "get"
+        ],
+        "args": [
+          "mailbox_id",
+          "folder_id",
+          "message_id"
+        ],
+        "flags": {
+          "with_ocr_body": "with-ocr-body",
+          "with_importance_flag": "with-importance-flag"
+        }
+      }
+    },
+    {
+      "name": "mail.draft.create",
+      "summary": "创建草稿",
+      "description": "创建草稿并放入草稿箱。",
+      "http": "POST /v7/mailboxes/{mailbox_id}/messages/create",
+      "examples": [
+        {
+          "description": "创建一封草稿邮件",
+          "arguments": {
+            "subject": "测试邮件",
+            "body": "这是正文",
+            "to": "a@example.com,b@example.com",
+            "mailbox_id": "mbx_xxx"
+          }
+        }
+      ],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "mailbox_id": {
+            "type": "string",
+            "description": "邮箱 ID"
+          },
+          "subject": {
+            "type": "string",
+            "description": "邮件标题"
+          },
+          "body": {
+            "type": "string",
+            "description": "邮件正文"
+          },
+          "to": {
+            "type": "string",
+            "description": "收件人邮箱地址，多个用逗号分隔"
+          },
+          "cc": {
+            "type": "string",
+            "description": "抄送人邮箱地址，多个用逗号分隔"
+          },
+          "bcc": {
+            "type": "string",
+            "description": "密送人邮箱地址，多个用逗号分隔"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "mailbox_id"
+        ]
+      },
+      "effect": "write",
+      "retry": "never",
+      "confirmation": "not_required",
+      "dispatcher": "execute_write_command",
+      "cli": {
+        "command": [
+          "mail",
+          "draft",
+          "create"
+        ],
+        "args": [
+          "mailbox_id"
+        ],
+        "flags": {
+          "subject": "subject",
+          "body": "body",
+          "to": "to",
+          "cc": "cc",
+          "bcc": "bcc"
+        }
+      }
+    },
+    {
+      "name": "mail.draft.send",
+      "summary": "发送草稿",
+      "description": "将草稿箱中的指定邮件发出。",
+      "http": "POST /v7/mailboxes/{mailbox_id}/messages/{message_id}/send",
+      "examples": [
+        {
+          "description": "发送草稿箱中的邮件",
+          "arguments": {
+            "mailbox_id": "mbx_xxx",
+            "message_id": "msg_xxx"
+          }
+        }
+      ],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "mailbox_id": {
+            "type": "string",
+            "description": "邮箱 ID"
+          },
+          "message_id": {
+            "type": "string",
+            "description": "邮件 ID（草稿 ID）"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "mailbox_id",
+          "message_id"
+        ]
+      },
+      "effect": "write",
+      "retry": "never",
+      "confirmation": "user_required",
+      "dispatcher": "execute_confirmed_write_command",
+      "cli": {
+        "command": [
+          "mail",
+          "draft",
+          "send"
+        ],
+        "args": [
+          "mailbox_id",
+          "message_id"
+        ],
+        "flags": {}
+      }
+    },
+    {
+      "name": "mail.message.search",
+      "summary": "高级搜索邮件",
+      "description": "高级搜索邮件，支持多条件组合。仅支持用户登录后访问自己的邮箱。",
+      "http": "GET /v7/mail_messages/search",
+      "examples": [
+        {
+          "description": "在邮箱中搜索包含\"项目报告\"的邮件",
+          "arguments": {
+            "mailbox_ids": "mbx_xxx",
+            "keyword": "项目报告"
+          }
+        }
+      ],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "mailbox_ids": {
+            "type": "string",
+            "description": "邮箱 ID，多个用逗号分隔"
+          },
+          "keyword": {
+            "type": "string",
+            "description": "搜索关键词"
+          },
+          "subject": {
+            "type": "string",
+            "description": "按标题搜索"
+          },
+          "from": {
+            "type": "string",
+            "description": "按发件人搜索"
+          },
+          "to": {
+            "type": "string",
+            "description": "按收件人搜索"
+          },
+          "has_attachment": {
+            "type": "boolean",
+            "description": "是否有附件"
+          },
+          "start": {
+            "type": "integer",
+            "description": "起始时间戳"
+          },
+          "end": {
+            "type": "integer",
+            "description": "结束时间戳"
+          },
+          "folders": {
+            "type": "string",
+            "description": "搜索目录范围"
+          },
+          "page_size": {
+            "type": "integer",
+            "description": "每页数量，1–10",
+            "default": 5
+          },
+          "page_token": {
+            "type": "string",
+            "description": "分页标记"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "mailbox_ids"
+        ]
+      },
+      "effect": "read",
+      "retry": "safe",
+      "confirmation": "not_required",
+      "dispatcher": "execute_read_command",
+      "cli": {
+        "command": [
+          "mail",
+          "message",
+          "search"
+        ],
+        "args": [],
+        "flags": {
+          "mailbox_ids": "mailbox-ids",
+          "keyword": "keyword",
+          "subject": "subject",
+          "from": "from",
+          "to": "to",
+          "has_attachment": "has-attachment",
+          "start": "start",
+          "end": "end",
+          "folders": "folders",
+          "page_size": "page-size",
+          "page_token": "page-token"
+        }
+      }
+    },
+    {
+      "name": "drive.list",
+      "summary": "获取盘列表",
+      "description": "按归属身份分页查询可访问的盘列表。",
+      "http": "GET /v7/drives",
+      "examples": [
+        {
+          "description": "分页查询当前用户归属的盘列表",
+          "arguments": {
+            "allotee_type": "user",
+            "page_size": 50
+          }
+        }
+      ],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "allotee_type": {
+            "type": "string",
+            "description": "盘归属身份类型（user、group、app）",
+            "default": "user"
+          },
+          "allotee_id": {
+            "type": "string",
+            "description": "盘归属身份 ID"
+          },
+          "page_size": {
+            "type": "integer",
+            "description": "分页大小，最大 500"
+          },
+          "page_token": {
+            "type": "string",
+            "description": "分页标记"
+          },
+          "sources": {
+            "type": "string",
+            "description": "盘来源，多个用逗号分隔"
+          },
+          "with_ext_attrs": {
+            "type": "boolean",
+            "description": "是否返回扩展属性"
+          },
+          "id_type": {
+            "type": "string",
+            "description": "ID 类型"
+          }
+        },
+        "additionalProperties": false
+      },
+      "effect": "read",
+      "retry": "safe",
+      "confirmation": "not_required",
+      "dispatcher": "execute_read_command",
+      "cli": {
+        "command": [
+          "drive",
+          "list"
+        ],
+        "args": [],
+        "flags": {
+          "allotee_type": "allotee-type",
+          "allotee_id": "allotee-id",
+          "page_size": "page-size",
+          "page_token": "page-token",
+          "sources": "sources",
+          "with_ext_attrs": "with-ext-attrs",
+          "id_type": "id-type"
+        }
+      }
+    },
+    {
+      "name": "drive.get",
+      "summary": "获取盘信息",
+      "description": "根据盘 ID 获取盘元数据。",
+      "http": "GET /v7/drives/{drive_id}/meta",
+      "examples": [
+        {
+          "description": "获取指定盘的元信息",
+          "arguments": {
+            "drive_id": "dr_abc123"
+          }
+        }
+      ],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "drive_id": {
+            "type": "string",
+            "description": "盘 ID"
+          },
+          "with_ext_attrs": {
+            "type": "boolean",
+            "description": "是否返回扩展属性"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "drive_id"
+        ]
+      },
+      "effect": "read",
+      "retry": "safe",
+      "confirmation": "not_required",
+      "dispatcher": "execute_read_command",
+      "cli": {
+        "command": [
+          "drive",
+          "get"
+        ],
+        "args": [
+          "drive_id"
+        ],
+        "flags": {
+          "with_ext_attrs": "with-ext-attrs"
+        }
+      }
+    },
+    {
+      "name": "drive.create",
+      "summary": "新建驱动盘",
+      "description": "创建新盘并指定归属身份。",
+      "http": "POST /v7/drives/create",
+      "examples": [
+        {
+          "description": "为用户创建一个新盘",
+          "arguments": {
+            "name": "项目盘",
+            "allotee_type": "user",
+            "allotee_id": "u123"
+          }
+        }
+      ],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "盘名称"
+          },
+          "allotee_type": {
+            "type": "string",
+            "description": "归属类型",
+            "default": "user"
+          },
+          "allotee_id": {
+            "type": "string",
+            "description": "归属身份 ID"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "name"
+        ]
+      },
+      "effect": "write",
+      "retry": "never",
+      "confirmation": "not_required",
+      "dispatcher": "execute_write_command",
+      "cli": {
+        "command": [
+          "drive",
+          "create"
+        ],
+        "args": [],
+        "flags": {
+          "name": "name",
+          "allotee_type": "allotee-type",
+          "allotee_id": "allotee-id"
+        }
+      }
+    },
+    {
+      "name": "drive.file.list",
+      "summary": "获取子文件列表",
+      "description": "列出指定父目录下的子文件与文件夹，支持排序与过滤。",
+      "http": "GET /v7/drives/{drive_id}/files/{parent_id}/children",
+      "examples": [
+        {
+          "description": "列出盘根目录下子项",
+          "arguments": {
+            "page_size": 50,
+            "drive_id": "dr_1",
+            "parent_id": "0"
+          }
+        }
+      ],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "drive_id": {
+            "type": "string",
+            "description": "盘 ID"
+          },
+          "parent_id": {
+            "type": "string",
+            "description": "父目录 ID（根目录为 0）"
+          },
+          "page_size": {
+            "type": "integer",
+            "description": "分页大小"
+          },
+          "page_token": {
+            "type": "string",
+            "description": "分页标记"
+          },
+          "filter_exts": {
+            "type": "string",
+            "description": "按扩展名过滤"
+          },
+          "filter_type": {
+            "type": "string",
+            "description": "按类型过滤"
+          },
+          "order": {
+            "type": "string",
+            "description": "排序方向"
+          },
+          "order_by": {
+            "type": "string",
+            "description": "排序字段"
+          },
+          "with_permission": {
+            "type": "boolean",
+            "description": "是否返回权限信息"
+          },
+          "with_ext_attrs": {
+            "type": "boolean",
+            "description": "是否返回扩展属性"
+          },
+          "id_type": {
+            "type": "string",
+            "description": "ID 类型"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "drive_id",
+          "parent_id"
+        ]
+      },
+      "effect": "read",
+      "retry": "safe",
+      "confirmation": "not_required",
+      "dispatcher": "execute_read_command",
+      "cli": {
+        "command": [
+          "drive",
+          "file",
+          "list"
+        ],
+        "args": [
+          "drive_id",
+          "parent_id"
+        ],
+        "flags": {
+          "page_size": "page-size",
+          "page_token": "page-token",
+          "filter_exts": "filter-exts",
+          "filter_type": "filter-type",
+          "order": "order",
+          "order_by": "order-by",
+          "with_permission": "with-permission",
+          "with_ext_attrs": "with-ext-attrs",
+          "id_type": "id-type"
+        }
+      }
+    },
+    {
+      "name": "drive.file.get",
+      "summary": "获取文件信息",
+      "description": "在指定盘内根据文件 ID 获取文件元数据。",
+      "http": "GET /v7/drives/{drive_id}/files/{file_id}/meta",
+      "examples": [
+        {
+          "description": "获取指定文件的元信息",
+          "arguments": {
+            "drive_id": "dr_1",
+            "file_id": "f_001"
+          }
+        }
+      ],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "drive_id": {
+            "type": "string",
+            "description": "盘 ID"
+          },
+          "file_id": {
+            "type": "string",
+            "description": "文件 ID"
+          },
+          "with_permission": {
+            "type": "boolean",
+            "description": "是否返回权限信息"
+          },
+          "with_ext_attrs": {
+            "type": "boolean",
+            "description": "是否返回扩展属性"
+          },
+          "with_drive": {
+            "type": "boolean",
+            "description": "是否返回盘信息"
+          },
+          "id_type": {
+            "type": "string",
+            "description": "ID 类型"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "drive_id",
+          "file_id"
+        ]
+      },
+      "effect": "read",
+      "retry": "safe",
+      "confirmation": "not_required",
+      "dispatcher": "execute_read_command",
+      "cli": {
+        "command": [
+          "drive",
+          "file",
+          "get"
+        ],
+        "args": [
+          "drive_id",
+          "file_id"
+        ],
+        "flags": {
+          "with_permission": "with-permission",
+          "with_ext_attrs": "with-ext-attrs",
+          "with_drive": "with-drive",
+          "id_type": "id-type"
+        }
+      }
+    },
+    {
+      "name": "drive.file.create",
+      "summary": "新建文件或文件夹",
+      "description": "在指定父目录下创建新文件或文件夹。",
+      "http": "POST /v7/drives/{drive_id}/files/{parent_id}/create",
+      "examples": [
+        {
+          "description": "在根目录下创建文件夹",
+          "arguments": {
+            "name": "新建文件夹",
+            "file_type": "folder",
+            "drive_id": "dr_1",
+            "parent_id": "0"
+          }
+        }
+      ],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "drive_id": {
+            "type": "string",
+            "description": "盘 ID"
+          },
+          "parent_id": {
+            "type": "string",
+            "description": "父目录 ID"
+          },
+          "name": {
+            "type": "string",
+            "description": "名称"
+          },
+          "file_type": {
+            "type": "string",
+            "description": "文件类型"
+          },
+          "on_name_conflict": {
+            "type": "string",
+            "description": "同名冲突策略"
+          },
+          "id_type": {
+            "type": "string",
+            "description": "ID 类型"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "drive_id",
+          "parent_id",
+          "name",
+          "file_type"
+        ]
+      },
+      "effect": "write",
+      "retry": "never",
+      "confirmation": "not_required",
+      "dispatcher": "execute_write_command",
+      "cli": {
+        "command": [
+          "drive",
+          "file",
+          "create"
+        ],
+        "args": [
+          "drive_id",
+          "parent_id"
+        ],
+        "flags": {
+          "name": "name",
+          "file_type": "file-type",
+          "on_name_conflict": "on-name-conflict",
+          "id_type": "id-type"
+        }
+      }
+    },
+    {
+      "name": "drive.file.delete",
+      "summary": "删除文件",
+      "description": "删除指定盘内的文件或文件夹。",
+      "http": "POST /v7/drives/{drive_id}/files/{file_id}/delete",
+      "examples": [
+        {
+          "description": "删除指定文件",
+          "arguments": {
+            "drive_id": "dr_1",
+            "file_id": "f_old"
+          }
+        }
+      ],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "drive_id": {
+            "type": "string",
+            "description": "盘 ID"
+          },
+          "file_id": {
+            "type": "string",
+            "description": "文件 ID"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "drive_id",
+          "file_id"
+        ]
+      },
+      "effect": "destructive",
+      "retry": "never",
+      "confirmation": "user_required",
+      "dispatcher": "execute_destructive_command",
+      "cli": {
+        "command": [
+          "drive",
+          "file",
+          "delete"
+        ],
+        "args": [
+          "drive_id",
+          "file_id"
+        ],
+        "flags": {}
+      }
+    },
+    {
+      "name": "drive.file.rename",
+      "summary": "重命名文件或文件夹",
+      "description": "修改指定文件或文件夹的名称。",
+      "http": "POST /v7/drives/{drive_id}/files/{file_id}/rename",
+      "examples": [
+        {
+          "description": "重命名文件",
+          "arguments": {
+            "name": "重命名后",
+            "drive_id": "dr_1",
+            "file_id": "f_001"
+          }
+        }
+      ],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "drive_id": {
+            "type": "string",
+            "description": "盘 ID"
+          },
+          "file_id": {
+            "type": "string",
+            "description": "文件 ID"
+          },
+          "name": {
+            "type": "string",
+            "description": "新名称"
+          },
+          "id_type": {
+            "type": "string",
+            "description": "ID 类型"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "drive_id",
+          "file_id",
+          "name"
+        ]
+      },
+      "effect": "write",
+      "retry": "never",
+      "confirmation": "not_required",
+      "dispatcher": "execute_write_command",
+      "cli": {
+        "command": [
+          "drive",
+          "file",
+          "rename"
+        ],
+        "args": [
+          "drive_id",
+          "file_id"
+        ],
+        "flags": {
+          "name": "name",
+          "id_type": "id-type"
+        }
+      }
+    },
+    {
+      "name": "drive.file.batch-copy",
+      "summary": "批量复制文件",
+      "description": "将多个文件复制到目标盘的指定目录。",
+      "http": "POST /v7/drives/{drive_id}/files/batch_copy",
+      "examples": [
+        {
+          "description": "批量复制文件到目标盘根目录",
+          "arguments": {
+            "file_ids": "f1",
+            "dst_drive_id": "dr_dst",
+            "dst_parent_id": "0",
+            "drive_id": "dr_src"
+          }
+        }
+      ],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "drive_id": {
+            "type": "string",
+            "description": "源盘 ID"
+          },
+          "file_ids": {
+            "type": "string",
+            "description": "文件 ID，多个用逗号分隔"
+          },
+          "dst_drive_id": {
+            "type": "string",
+            "description": "目标盘 ID"
+          },
+          "dst_parent_id": {
+            "type": "string",
+            "description": "目标父目录 ID"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "drive_id",
+          "file_ids",
+          "dst_drive_id",
+          "dst_parent_id"
+        ]
+      },
+      "effect": "write",
+      "retry": "never",
+      "confirmation": "not_required",
+      "dispatcher": "execute_write_command",
+      "cli": {
+        "command": [
+          "drive",
+          "file",
+          "batch-copy"
+        ],
+        "args": [
+          "drive_id"
+        ],
+        "flags": {
+          "file_ids": "file-ids",
+          "dst_drive_id": "dst-drive-id",
+          "dst_parent_id": "dst-parent-id"
+        }
+      }
+    },
+    {
+      "name": "drive.file.batch-move",
+      "summary": "批量移动文件",
+      "description": "将多个文件移动到目标盘的指定目录。",
+      "http": "POST /v7/drives/{drive_id}/files/batch_move",
+      "examples": [
+        {
+          "description": "批量移动文件到另一目录",
+          "arguments": {
+            "file_ids": "f1,f2",
+            "dst_drive_id": "dr_1",
+            "dst_parent_id": "dir_9",
+            "drive_id": "dr_1"
+          }
+        }
+      ],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "drive_id": {
+            "type": "string",
+            "description": "源盘 ID"
+          },
+          "file_ids": {
+            "type": "string",
+            "description": "文件 ID，多个用逗号分隔"
+          },
+          "dst_drive_id": {
+            "type": "string",
+            "description": "目标盘 ID"
+          },
+          "dst_parent_id": {
+            "type": "string",
+            "description": "目标父目录 ID"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "drive_id",
+          "file_ids",
+          "dst_drive_id",
+          "dst_parent_id"
+        ]
+      },
+      "effect": "write",
+      "retry": "never",
+      "confirmation": "not_required",
+      "dispatcher": "execute_write_command",
+      "cli": {
+        "command": [
+          "drive",
+          "file",
+          "batch-move"
+        ],
+        "args": [
+          "drive_id"
+        ],
+        "flags": {
+          "file_ids": "file-ids",
+          "dst_drive_id": "dst-drive-id",
+          "dst_parent_id": "dst-parent-id"
+        }
+      }
+    },
+    {
+      "name": "drive.file.download",
+      "summary": "获取文件下载信息",
+      "description": "获取指定文件的下载地址或下载参数。",
+      "http": "GET /v7/drives/{drive_id}/files/{file_id}/download",
+      "examples": [
+        {
+          "description": "获取文件下载信息",
+          "arguments": {
+            "drive_id": "dr_1",
+            "file_id": "f_001"
+          }
+        }
+      ],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "drive_id": {
+            "type": "string",
+            "description": "盘 ID"
+          },
+          "file_id": {
+            "type": "string",
+            "description": "文件 ID"
+          },
+          "with_hash": {
+            "type": "boolean",
+            "description": "是否返回哈希"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "drive_id",
+          "file_id"
+        ]
+      },
+      "effect": "read",
+      "retry": "safe",
+      "confirmation": "not_required",
+      "dispatcher": "execute_read_command",
+      "cli": {
+        "command": [
+          "drive",
+          "file",
+          "download"
+        ],
+        "args": [
+          "drive_id",
+          "file_id"
+        ],
+        "flags": {
+          "with_hash": "with-hash"
+        }
+      }
+    },
+    {
+      "name": "drive.file-content.get",
+      "summary": "文档内容抽取",
+      "description": "抽取指定文件的文本或结构化内容。",
+      "http": "GET /v7/drives/{drive_id}/files/{file_id}/content",
+      "examples": [
+        {
+          "description": "抽取文档内容",
+          "arguments": {
+            "drive_id": "dr_1",
+            "file_id": "f_doc"
+          }
+        }
+      ],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "drive_id": {
+            "type": "string",
+            "description": "盘 ID"
+          },
+          "file_id": {
+            "type": "string",
+            "description": "文件 ID"
+          },
+          "format": {
+            "type": "string",
+            "description": "内容格式"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "drive_id",
+          "file_id"
+        ]
+      },
+      "effect": "read",
+      "retry": "safe",
+      "confirmation": "not_required",
+      "dispatcher": "execute_read_command",
+      "cli": {
+        "command": [
+          "drive",
+          "file-content",
+          "get"
+        ],
+        "args": [
+          "drive_id",
+          "file_id"
+        ],
+        "flags": {
+          "format": "format"
+        }
+      }
+    },
+    {
+      "name": "drive.file-path.get",
+      "summary": "获取文件路径",
+      "description": "获取文件在盘内的完整路径信息。",
+      "http": "GET /v7/drives/{drive_id}/files/{file_id}/path",
+      "examples": [
+        {
+          "description": "查询文件路径",
+          "arguments": {
+            "drive_id": "dr_1",
+            "file_id": "f_001"
+          }
+        }
+      ],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "drive_id": {
+            "type": "string",
+            "description": "盘 ID"
+          },
+          "file_id": {
+            "type": "string",
+            "description": "文件 ID"
+          },
+          "id_type": {
+            "type": "string",
+            "description": "ID 类型"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "drive_id",
+          "file_id"
+        ]
+      },
+      "effect": "read",
+      "retry": "safe",
+      "confirmation": "not_required",
+      "dispatcher": "execute_read_command",
+      "cli": {
+        "command": [
+          "drive",
+          "file-path",
+          "get"
+        ],
+        "args": [
+          "drive_id",
+          "file_id"
+        ],
+        "flags": {
+          "id_type": "id-type"
+        }
+      }
+    },
+    {
+      "name": "drive.file.search",
+      "summary": "搜索文件",
+      "description": "按类型、关键字等条件搜索文件。",
+      "http": "GET /v7/files/search",
+      "examples": [
+        {
+          "description": "按类型搜索文件",
+          "arguments": {
+            "type": "all",
+            "page_size": 20
+          }
+        }
+      ],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "description": "搜索类型",
+            "default": "all"
+          },
+          "keyword": {
+            "type": "string",
+            "description": "关键字"
+          },
+          "file_type": {
+            "type": "string",
+            "description": "文件类型过滤"
+          },
+          "file_exts": {
+            "type": "string",
+            "description": "扩展名过滤"
+          },
+          "drive_ids": {
+            "type": "string",
+            "description": "盘 ID 列表，多个用逗号分隔"
+          },
+          "parent_ids": {
+            "type": "string",
+            "description": "父目录 ID 列表，多个用逗号分隔"
+          },
+          "page_size": {
+            "type": "integer",
+            "description": "分页大小"
+          },
+          "page_token": {
+            "type": "string",
+            "description": "分页标记"
+          },
+          "with_permission": {
+            "type": "boolean",
+            "description": "是否返回权限信息"
+          }
+        },
+        "additionalProperties": false
+      },
+      "effect": "read",
+      "retry": "safe",
+      "confirmation": "not_required",
+      "dispatcher": "execute_read_command",
+      "cli": {
+        "command": [
+          "drive",
+          "file",
+          "search"
+        ],
+        "args": [],
+        "flags": {
+          "type": "type",
+          "keyword": "keyword",
+          "file_type": "file-type",
+          "file_exts": "file-exts",
+          "drive_ids": "drive-ids",
+          "parent_ids": "parent-ids",
+          "page_size": "page-size",
+          "page_token": "page-token",
+          "with_permission": "with-permission"
+        }
+      }
+    },
+    {
+      "name": "drive.recent-file.list",
+      "summary": "获取最近文件列表",
+      "description": "分页列出最近访问或更新的文件。",
+      "http": "GET /v7/drive_latest/items",
+      "examples": [
+        {
+          "description": "获取最近文件列表",
+          "arguments": {
+            "page_size": 30
+          }
+        }
+      ],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "page_size": {
+            "type": "integer",
+            "description": "分页大小"
+          },
+          "page_token": {
+            "type": "string",
+            "description": "分页标记"
+          },
+          "include_exts": {
+            "type": "string",
+            "description": "包含的扩展名"
+          },
+          "with_permission": {
+            "type": "boolean",
+            "description": "是否返回权限信息"
+          },
+          "id_type": {
+            "type": "string",
+            "description": "ID 类型"
+          }
+        },
+        "additionalProperties": false
+      },
+      "effect": "read",
+      "retry": "safe",
+      "confirmation": "not_required",
+      "dispatcher": "execute_read_command",
+      "cli": {
+        "command": [
+          "drive",
+          "recent-file",
+          "list"
+        ],
+        "args": [],
+        "flags": {
+          "page_size": "page-size",
+          "page_token": "page-token",
+          "include_exts": "include-exts",
+          "with_permission": "with-permission",
+          "id_type": "id-type"
+        }
+      }
+    },
+    {
+      "name": "drive.starred-file.list",
+      "summary": "获取收藏文件列表",
+      "description": "分页列出已收藏的文件。",
+      "http": "GET /v7/drive_star/items",
+      "examples": [
+        {
+          "description": "获取收藏文件列表",
+          "arguments": {
+            "page_size": 20
+          }
+        }
+      ],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "page_size": {
+            "type": "integer",
+            "description": "分页大小"
+          },
+          "page_token": {
+            "type": "string",
+            "description": "分页标记"
+          },
+          "include_exts": {
+            "type": "string",
+            "description": "包含的扩展名"
+          },
+          "with_permission": {
+            "type": "boolean",
+            "description": "是否返回权限信息"
+          },
+          "id_type": {
+            "type": "string",
+            "description": "ID 类型"
+          }
+        },
+        "additionalProperties": false
+      },
+      "effect": "read",
+      "retry": "safe",
+      "confirmation": "not_required",
+      "dispatcher": "execute_read_command",
+      "cli": {
+        "command": [
+          "drive",
+          "starred-file",
+          "list"
+        ],
+        "args": [],
+        "flags": {
+          "page_size": "page-size",
+          "page_token": "page-token",
+          "include_exts": "include-exts",
+          "with_permission": "with-permission",
+          "id_type": "id-type"
+        }
+      }
+    },
+    {
+      "name": "drive.frequent-file.list",
+      "summary": "获取常用文件列表",
+      "description": "分页列出常用访问的文件。",
+      "http": "GET /v7/drive_freq/items",
+      "examples": [
+        {
+          "description": "获取常用文件列表",
+          "arguments": {
+            "page_size": 20
+          }
+        }
+      ],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "page_size": {
+            "type": "integer",
+            "description": "分页大小"
+          },
+          "page_token": {
+            "type": "string",
+            "description": "分页标记"
+          },
+          "with_permission": {
+            "type": "boolean",
+            "description": "是否返回权限信息"
+          },
+          "with_link": {
+            "type": "boolean",
+            "description": "是否返回链接信息"
+          },
+          "id_type": {
+            "type": "string",
+            "description": "ID 类型"
+          }
+        },
+        "additionalProperties": false
+      },
+      "effect": "read",
+      "retry": "safe",
+      "confirmation": "not_required",
+      "dispatcher": "execute_read_command",
+      "cli": {
+        "command": [
+          "drive",
+          "frequent-file",
+          "list"
+        ],
+        "args": [],
+        "flags": {
+          "page_size": "page-size",
+          "page_token": "page-token",
+          "with_permission": "with-permission",
+          "with_link": "with-link",
+          "id_type": "id-type"
+        }
+      }
+    },
+    {
+      "name": "drive.link.open",
+      "summary": "开启文件分享",
+      "description": "为文件开启分享链接并指定角色与范围。",
+      "http": "POST /v7/drives/{drive_id}/files/{file_id}/open_link",
+      "examples": [
+        {
+          "description": "开启文件分享链接",
+          "arguments": {
+            "role_id": "r_viewer",
+            "scope": "org",
+            "drive_id": "dr_1",
+            "file_id": "f_001"
+          }
+        }
+      ],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "drive_id": {
+            "type": "string",
+            "description": "盘 ID"
+          },
+          "file_id": {
+            "type": "string",
+            "description": "文件 ID"
+          },
+          "role_id": {
+            "type": "string",
+            "description": "角色 ID"
+          },
+          "scope": {
+            "type": "string",
+            "description": "分享范围"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "drive_id",
+          "file_id",
+          "role_id",
+          "scope"
+        ]
+      },
+      "effect": "write",
+      "retry": "never",
+      "confirmation": "user_required",
+      "dispatcher": "execute_confirmed_write_command",
+      "cli": {
+        "command": [
+          "drive",
+          "link",
+          "open"
+        ],
+        "args": [
+          "drive_id",
+          "file_id"
+        ],
+        "flags": {
+          "role_id": "role-id",
+          "scope": "scope"
+        }
+      }
+    },
+    {
+      "name": "drive.link.close",
+      "summary": "取消文件分享",
+      "description": "关闭文件的分享链接。",
+      "http": "POST /v7/drives/{drive_id}/files/{file_id}/close_link",
+      "examples": [
+        {
+          "description": "取消文件分享",
+          "arguments": {
+            "drive_id": "dr_1",
+            "file_id": "f_001"
+          }
+        }
+      ],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "drive_id": {
+            "type": "string",
+            "description": "盘 ID"
+          },
+          "file_id": {
+            "type": "string",
+            "description": "文件 ID"
+          },
+          "mode": {
+            "type": "string",
+            "description": "关闭模式"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "drive_id",
+          "file_id"
+        ]
+      },
+      "effect": "write",
+      "retry": "never",
+      "confirmation": "user_required",
+      "dispatcher": "execute_confirmed_write_command",
+      "cli": {
+        "command": [
+          "drive",
+          "link",
+          "close"
+        ],
+        "args": [
+          "drive_id",
+          "file_id"
+        ],
+        "flags": {
+          "mode": "mode"
+        }
+      }
+    },
+    {
+      "name": "drive.file-version.list",
+      "summary": "获取文件版本列表",
+      "description": "分页列出指定文件的历史版本。",
+      "http": "GET /v7/drives/{drive_id}/files/{file_id}/versions",
+      "examples": [
+        {
+          "description": "列出文件历史版本",
+          "arguments": {
+            "page_size": 20,
+            "drive_id": "dr_1",
+            "file_id": "f_001"
+          }
+        }
+      ],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "drive_id": {
+            "type": "string",
+            "description": "盘 ID"
+          },
+          "file_id": {
+            "type": "string",
+            "description": "文件 ID"
+          },
+          "page_size": {
+            "type": "integer",
+            "description": "分页大小"
+          },
+          "page_token": {
+            "type": "string",
+            "description": "分页标记"
+          },
+          "with_comment": {
+            "type": "boolean",
+            "description": "是否返回版本备注"
+          },
+          "with_ext_attrs": {
+            "type": "boolean",
+            "description": "是否返回扩展属性"
+          },
+          "id_type": {
+            "type": "string",
+            "description": "ID 类型"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "drive_id",
+          "file_id"
+        ]
+      },
+      "effect": "read",
+      "retry": "safe",
+      "confirmation": "not_required",
+      "dispatcher": "execute_read_command",
+      "cli": {
+        "command": [
+          "drive",
+          "file-version",
+          "list"
+        ],
+        "args": [
+          "drive_id",
+          "file_id"
+        ],
+        "flags": {
+          "page_size": "page-size",
+          "page_token": "page-token",
+          "with_comment": "with-comment",
+          "with_ext_attrs": "with-ext-attrs",
+          "id_type": "id-type"
+        }
+      }
+    },
+    {
+      "name": "drive.file-version.get",
+      "summary": "获取文件版本信息",
+      "description": "获取指定版本号的文件元数据。",
+      "http": "GET /v7/drives/{drive_id}/files/{file_id}/versions/{version_num}/meta",
+      "examples": [
+        {
+          "description": "获取指定版本信息",
+          "arguments": {
+            "drive_id": "dr_1",
+            "file_id": "f_001",
+            "version_num": "2"
+          }
+        }
+      ],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "drive_id": {
+            "type": "string",
+            "description": "盘 ID"
+          },
+          "file_id": {
+            "type": "string",
+            "description": "文件 ID"
+          },
+          "version_num": {
+            "type": "string",
+            "description": "版本号"
+          },
+          "with_ext_attrs": {
+            "type": "boolean",
+            "description": "是否返回扩展属性"
+          },
+          "id_type": {
+            "type": "string",
+            "description": "ID 类型"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "drive_id",
+          "file_id",
+          "version_num"
+        ]
+      },
+      "effect": "read",
+      "retry": "safe",
+      "confirmation": "not_required",
+      "dispatcher": "execute_read_command",
+      "cli": {
+        "command": [
+          "drive",
+          "file-version",
+          "get"
+        ],
+        "args": [
+          "drive_id",
+          "file_id",
+          "version_num"
+        ],
+        "flags": {
+          "with_ext_attrs": "with-ext-attrs",
+          "id_type": "id-type"
+        }
+      }
+    },
+    {
+      "name": "dbsheet.schema.get",
+      "summary": "获取多维表格 schema",
+      "description": "获取多维表格的完整 schema，包含所有数据表、字段和视图信息。",
+      "http": "GET /v7/coop/dbsheet/{file_id}/schema",
+      "examples": [
+        {
+          "description": "获取多维表格 schema",
+          "arguments": {
+            "file_id": "f_abc123"
+          }
+        }
+      ],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "file_id": {
+            "type": "string",
+            "description": "文件 ID"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "file_id"
+        ]
+      },
+      "effect": "read",
+      "retry": "safe",
+      "confirmation": "not_required",
+      "dispatcher": "execute_read_command",
+      "cli": {
+        "command": [
+          "dbsheet",
+          "schema",
+          "get"
+        ],
+        "args": [
+          "file_id"
+        ],
+        "flags": {}
+      }
+    },
+    {
+      "name": "dbsheet.sheet.create",
+      "summary": "创建数据表",
+      "description": "在多维表格中创建新的数据表。",
+      "http": "POST /v7/coop/dbsheet/{file_id}/sheets/create",
+      "examples": [
+        {
+          "description": "创建包含两个字段的数据表",
+          "arguments": {
+            "name": "任务跟踪",
+            "fields_body": "[{\"name\":\"任务名\",\"type\":\"MultiLineText\"},{\"name\":\"状态\",\"type\":\"SingleSelect\"}]",
+            "views_body": "[{\"name\":\"默认视图\",\"type\":\"Grid\"}]",
+            "file_id": "f_abc123"
+          }
+        }
+      ],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "file_id": {
+            "type": "string",
+            "description": "文件 ID"
+          },
+          "name": {
+            "type": "string",
+            "description": "数据表名称"
+          },
+          "fields_body": {
+            "type": "string",
+            "description": "字段定义 JSON 数组（字段类型使用 PascalCase，如 MultiLineText、SingleSelect）"
+          },
+          "views_body": {
+            "type": "string",
+            "description": "视图定义 JSON 数组（视图类型使用 PascalCase，如 Grid、Kanban）"
+          },
+          "after_sheet_id": {
+            "type": "integer",
+            "description": "插入到指定数据表之后（数据表 ID）"
+          },
+          "before_sheet_id": {
+            "type": "integer",
+            "description": "插入到指定数据表之前（数据表 ID）"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "file_id",
+          "fields_body",
+          "views_body"
+        ]
+      },
+      "effect": "write",
+      "retry": "never",
+      "confirmation": "not_required",
+      "dispatcher": "execute_write_command",
+      "cli": {
+        "command": [
+          "dbsheet",
+          "sheet",
+          "create"
+        ],
+        "args": [
+          "file_id"
+        ],
+        "flags": {
+          "name": "name",
+          "fields_body": "fields-body",
+          "views_body": "views-body",
+          "after_sheet_id": "after-sheet-id",
+          "before_sheet_id": "before-sheet-id"
+        }
+      }
+    },
+    {
+      "name": "dbsheet.sheet.update",
+      "summary": "更新数据表",
+      "description": "更新数据表（重命名）。",
+      "http": "POST /v7/coop/dbsheet/{file_id}/sheets/{sheet_id}/update",
+      "examples": [
+        {
+          "description": "重命名数据表",
+          "arguments": {
+            "name": "新表名",
+            "file_id": "f_abc123",
+            "sheet_id": "12345"
+          }
+        }
+      ],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "file_id": {
+            "type": "string",
+            "description": "文件 ID"
+          },
+          "sheet_id": {
+            "type": "string",
+            "description": "数据表 ID"
+          },
+          "name": {
+            "type": "string",
+            "description": "新数据表名称"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "file_id",
+          "sheet_id"
+        ]
+      },
+      "effect": "write",
+      "retry": "never",
+      "confirmation": "not_required",
+      "dispatcher": "execute_write_command",
+      "cli": {
+        "command": [
+          "dbsheet",
+          "sheet",
+          "update"
+        ],
+        "args": [
+          "file_id",
+          "sheet_id"
+        ],
+        "flags": {
+          "name": "name"
+        }
+      }
+    },
+    {
+      "name": "dbsheet.sheet.delete",
+      "summary": "删除数据表",
+      "description": "删除指定的数据表。",
+      "http": "POST /v7/coop/dbsheet/{file_id}/sheets/{sheet_id}/delete",
+      "examples": [
+        {
+          "description": "删除数据表",
+          "arguments": {
+            "file_id": "f_abc123",
+            "sheet_id": "12345"
+          }
+        }
+      ],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "file_id": {
+            "type": "string",
+            "description": "文件 ID"
+          },
+          "sheet_id": {
+            "type": "string",
+            "description": "数据表 ID"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "file_id",
+          "sheet_id"
+        ]
+      },
+      "effect": "destructive",
+      "retry": "never",
+      "confirmation": "user_required",
+      "dispatcher": "execute_destructive_command",
+      "cli": {
+        "command": [
+          "dbsheet",
+          "sheet",
+          "delete"
+        ],
+        "args": [
+          "file_id",
+          "sheet_id"
+        ],
+        "flags": {}
+      }
+    },
+    {
+      "name": "dbsheet.field.create",
+      "summary": "创建字段",
+      "description": "在指定数据表中创建字段。",
+      "http": "POST /v7/coop/dbsheet/{file_id}/sheets/{sheet_id}/fields",
+      "examples": [
+        {
+          "description": "创建单选字段",
+          "arguments": {
+            "fields_body": "[{\"name\":\"优先级\",\"type\":\"SingleSelect\"}]",
+            "file_id": "f_abc123",
+            "sheet_id": "12345"
+          }
+        }
+      ],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "file_id": {
+            "type": "string",
+            "description": "文件 ID"
+          },
+          "sheet_id": {
+            "type": "string",
+            "description": "数据表 ID"
+          },
+          "fields_body": {
+            "type": "string",
+            "description": "字段定义 JSON 数组"
+          },
+          "prefer_id": {
+            "type": "boolean",
+            "description": "是否优先使用指定 ID"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "file_id",
+          "sheet_id"
+        ]
+      },
+      "effect": "write",
+      "retry": "never",
+      "confirmation": "not_required",
+      "dispatcher": "execute_write_command",
+      "cli": {
+        "command": [
+          "dbsheet",
+          "field",
+          "create"
+        ],
+        "args": [
+          "file_id",
+          "sheet_id"
+        ],
+        "flags": {
+          "fields_body": "fields-body",
+          "prefer_id": "prefer-id"
+        }
+      }
+    },
+    {
+      "name": "dbsheet.field.update",
+      "summary": "更新字段",
+      "description": "更新指定数据表中的字段。",
+      "http": "POST /v7/coop/dbsheet/{file_id}/sheets/{sheet_id}/fields/update",
+      "examples": [
+        {
+          "description": "重命名字段",
+          "arguments": {
+            "fields_body": "[{\"id\":\"fld_xxx\",\"name\":\"新字段名\"}]",
+            "file_id": "f_abc123",
+            "sheet_id": "12345"
+          }
+        }
+      ],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "file_id": {
+            "type": "string",
+            "description": "文件 ID"
+          },
+          "sheet_id": {
+            "type": "string",
+            "description": "数据表 ID"
+          },
+          "fields_body": {
+            "type": "string",
+            "description": "字段更新 JSON 数组"
+          },
+          "prefer_id": {
+            "type": "boolean",
+            "description": "是否优先使用指定 ID"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "file_id",
+          "sheet_id",
+          "fields_body"
+        ]
+      },
+      "effect": "write",
+      "retry": "never",
+      "confirmation": "not_required",
+      "dispatcher": "execute_write_command",
+      "cli": {
+        "command": [
+          "dbsheet",
+          "field",
+          "update"
+        ],
+        "args": [
+          "file_id",
+          "sheet_id"
+        ],
+        "flags": {
+          "fields_body": "fields-body",
+          "prefer_id": "prefer-id"
+        }
+      }
+    },
+    {
+      "name": "dbsheet.field.delete",
+      "summary": "删除字段",
+      "description": "删除指定数据表中的字段。",
+      "http": "POST /v7/coop/dbsheet/{file_id}/sheets/{sheet_id}/fields/delete",
+      "examples": [
+        {
+          "description": "删除多个字段",
+          "arguments": {
+            "fields": "fld_xxx,fld_yyy",
+            "file_id": "f_abc123",
+            "sheet_id": "12345"
+          }
+        }
+      ],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "file_id": {
+            "type": "string",
+            "description": "文件 ID"
+          },
+          "sheet_id": {
+            "type": "string",
+            "description": "数据表 ID"
+          },
+          "fields": {
+            "type": "string",
+            "description": "待删除字段 ID 列表，多个用逗号分隔"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "file_id",
+          "sheet_id",
+          "fields"
+        ]
+      },
+      "effect": "destructive",
+      "retry": "never",
+      "confirmation": "user_required",
+      "dispatcher": "execute_destructive_command",
+      "cli": {
+        "command": [
+          "dbsheet",
+          "field",
+          "delete"
+        ],
+        "args": [
+          "file_id",
+          "sheet_id"
+        ],
+        "flags": {
+          "fields": "fields"
+        }
+      }
+    },
+    {
+      "name": "dbsheet.record.list",
+      "summary": "列出所有记录",
+      "description": "列出数据表中的所有记录，支持筛选和分页。",
+      "http": "POST /v7/coop/dbsheet/{file_id}/sheets/{sheet_id}/records",
+      "examples": [
+        {
+          "description": "列出所有记录",
+          "arguments": {
+            "file_id": "f_abc123",
+            "sheet_id": "12345"
+          }
+        },
+        {
+          "description": "分页列出记录并返回字段信息",
+          "arguments": {
+            "page_size": 50,
+            "show_fields_info": true,
+            "file_id": "f_abc123",
+            "sheet_id": "12345"
+          }
+        }
+      ],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "file_id": {
+            "type": "string",
+            "description": "文件 ID"
+          },
+          "sheet_id": {
+            "type": "string",
+            "description": "数据表 ID"
+          },
+          "view_id": {
+            "type": "string",
+            "description": "视图 ID"
+          },
+          "fields": {
+            "type": "string",
+            "description": "返回字段列表，多个用逗号分隔"
+          },
+          "filter_body": {
+            "type": "string",
+            "description": "筛选条件 JSON"
+          },
+          "max_records": {
+            "type": "integer",
+            "description": "最大记录数"
+          },
+          "page_size": {
+            "type": "integer",
+            "description": "每页大小"
+          },
+          "page_token": {
+            "type": "string",
+            "description": "分页 token"
+          },
+          "prefer_id": {
+            "type": "boolean",
+            "description": "是否优先使用指定 ID"
+          },
+          "show_fields_info": {
+            "type": "boolean",
+            "description": "是否返回字段 schema"
+          },
+          "show_record_extra_info": {
+            "type": "boolean",
+            "description": "是否返回记录额外信息"
+          },
+          "text_value": {
+            "type": "string",
+            "description": "文本值格式"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "file_id",
+          "sheet_id"
+        ]
+      },
+      "effect": "read",
+      "retry": "safe",
+      "confirmation": "not_required",
+      "dispatcher": "execute_read_command",
+      "cli": {
+        "command": [
+          "dbsheet",
+          "record",
+          "list"
+        ],
+        "args": [
+          "file_id",
+          "sheet_id"
+        ],
+        "flags": {
+          "view_id": "view-id",
+          "fields": "fields",
+          "filter_body": "filter-body",
+          "max_records": "max-records",
+          "page_size": "page-size",
+          "page_token": "page-token",
+          "prefer_id": "prefer-id",
+          "show_fields_info": "show-fields-info",
+          "show_record_extra_info": "show-record-extra-info",
+          "text_value": "text-value"
+        }
+      }
+    },
+    {
+      "name": "dbsheet.record-page.list",
+      "summary": "按页码列出记录",
+      "description": "按页码列出数据表中的记录。",
+      "http": "POST /v7/coop/dbsheet/{file_id}/sheets/{sheet_id}/records/list_by_page",
+      "examples": [
+        {
+          "description": "按页码列出记录",
+          "arguments": {
+            "page_num": 1,
+            "page_size": 20,
+            "file_id": "f_abc123",
+            "sheet_id": "12345"
+          }
+        }
+      ],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "file_id": {
+            "type": "string",
+            "description": "文件 ID"
+          },
+          "sheet_id": {
+            "type": "string",
+            "description": "数据表 ID"
+          },
+          "page_num": {
+            "type": "integer",
+            "description": "页码（从 1 开始）"
+          },
+          "view_id": {
+            "type": "string",
+            "description": "视图 ID"
+          },
+          "fields": {
+            "type": "string",
+            "description": "返回字段列表，多个用逗号分隔"
+          },
+          "filter_body": {
+            "type": "string",
+            "description": "筛选条件 JSON"
+          },
+          "max_records": {
+            "type": "integer",
+            "description": "最大记录数"
+          },
+          "page_size": {
+            "type": "integer",
+            "description": "每页大小"
+          },
+          "prefer_id": {
+            "type": "boolean",
+            "description": "是否优先使用指定 ID"
+          },
+          "show_fields_info": {
+            "type": "boolean",
+            "description": "是否返回字段 schema"
+          },
+          "show_record_extra_info": {
+            "type": "boolean",
+            "description": "是否返回记录额外信息"
+          },
+          "text_value": {
+            "type": "string",
+            "description": "文本值格式"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "file_id",
+          "sheet_id"
+        ]
+      },
+      "effect": "read",
+      "retry": "safe",
+      "confirmation": "not_required",
+      "dispatcher": "execute_read_command",
+      "cli": {
+        "command": [
+          "dbsheet",
+          "record-page",
+          "list"
+        ],
+        "args": [
+          "file_id",
+          "sheet_id"
+        ],
+        "flags": {
+          "page_num": "page-num",
+          "view_id": "view-id",
+          "fields": "fields",
+          "filter_body": "filter-body",
+          "max_records": "max-records",
+          "page_size": "page-size",
+          "prefer_id": "prefer-id",
+          "show_fields_info": "show-fields-info",
+          "show_record_extra_info": "show-record-extra-info",
+          "text_value": "text-value"
+        }
+      }
+    },
+    {
+      "name": "dbsheet.record.get",
+      "summary": "获取单条记录",
+      "description": "获取单条记录详情。",
+      "http": "GET /v7/coop/dbsheet/{file_id}/sheets/{sheet_id}/records/{record_id}",
+      "examples": [
+        {
+          "description": "获取单条记录",
+          "arguments": {
+            "file_id": "f_abc123",
+            "sheet_id": "12345",
+            "record_id": "rec_xxx"
+          }
+        },
+        {
+          "description": "获取记录并返回字段信息",
+          "arguments": {
+            "show_fields_info": true,
+            "file_id": "f_abc123",
+            "sheet_id": "12345",
+            "record_id": "rec_xxx"
+          }
+        }
+      ],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "file_id": {
+            "type": "string",
+            "description": "文件 ID"
+          },
+          "sheet_id": {
+            "type": "string",
+            "description": "数据表 ID"
+          },
+          "record_id": {
+            "type": "string",
+            "description": "记录 ID"
+          },
+          "prefer_id": {
+            "type": "boolean",
+            "description": "是否优先使用指定 ID"
+          },
+          "show_fields_info": {
+            "type": "boolean",
+            "description": "是否返回字段 schema"
+          },
+          "show_record_extra_info": {
+            "type": "boolean",
+            "description": "是否返回记录额外信息"
+          },
+          "text_value": {
+            "type": "string",
+            "description": "文本值格式"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "file_id",
+          "sheet_id",
+          "record_id"
+        ]
+      },
+      "effect": "read",
+      "retry": "safe",
+      "confirmation": "not_required",
+      "dispatcher": "execute_read_command",
+      "cli": {
+        "command": [
+          "dbsheet",
+          "record",
+          "get"
+        ],
+        "args": [
+          "file_id",
+          "sheet_id",
+          "record_id"
+        ],
+        "flags": {
+          "prefer_id": "prefer-id",
+          "show_fields_info": "show-fields-info",
+          "show_record_extra_info": "show-record-extra-info",
+          "text_value": "text-value"
+        }
+      }
+    },
+    {
+      "name": "dbsheet.record.search",
+      "summary": "批量检索记录",
+      "description": "按记录 ID 批量检索记录。",
+      "http": "POST /v7/coop/dbsheet/{file_id}/sheets/{sheet_id}/records/search",
+      "examples": [
+        {
+          "description": "批量检索记录",
+          "arguments": {
+            "records": "rec_001,rec_002",
+            "file_id": "f_abc123",
+            "sheet_id": "12345"
+          }
+        }
+      ],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "file_id": {
+            "type": "string",
+            "description": "文件 ID"
+          },
+          "sheet_id": {
+            "type": "string",
+            "description": "数据表 ID"
+          },
+          "records": {
+            "type": "string",
+            "description": "记录 ID 列表，多个用逗号分隔"
+          },
+          "prefer_id": {
+            "type": "boolean",
+            "description": "是否优先使用指定 ID"
+          },
+          "show_fields_info": {
+            "type": "boolean",
+            "description": "是否返回字段 schema"
+          },
+          "show_record_extra_info": {
+            "type": "boolean",
+            "description": "是否返回记录额外信息"
+          },
+          "text_value": {
+            "type": "string",
+            "description": "文本值格式"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "file_id",
+          "sheet_id",
+          "records"
+        ]
+      },
+      "effect": "read",
+      "retry": "safe",
+      "confirmation": "not_required",
+      "dispatcher": "execute_read_command",
+      "cli": {
+        "command": [
+          "dbsheet",
+          "record",
+          "search"
+        ],
+        "args": [
+          "file_id",
+          "sheet_id"
+        ],
+        "flags": {
+          "records": "records",
+          "prefer_id": "prefer-id",
+          "show_fields_info": "show-fields-info",
+          "show_record_extra_info": "show-record-extra-info",
+          "text_value": "text-value"
+        }
+      }
+    },
+    {
+      "name": "dbsheet.record.create",
+      "summary": "创建记录",
+      "description": "在数据表中创建记录。",
+      "http": "POST /v7/coop/dbsheet/{file_id}/sheets/{sheet_id}/records/create",
+      "examples": [
+        {
+          "description": "创建一条记录",
+          "arguments": {
+            "records_body": "[{\"fields_value\":\"{\\\"任务名\\\":\\\"完成设计\\\"}\"}]",
+            "file_id": "f_abc123",
+            "sheet_id": "12345"
+          }
+        }
+      ],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "file_id": {
+            "type": "string",
+            "description": "文件 ID"
+          },
+          "sheet_id": {
+            "type": "string",
+            "description": "数据表 ID"
+          },
+          "records_body": {
+            "type": "string",
+            "description": "记录数据 JSON 数组，每项含 fields_value"
+          },
+          "prefer_id": {
+            "type": "boolean",
+            "description": "是否优先使用指定 ID"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "file_id",
+          "sheet_id"
+        ]
+      },
+      "effect": "write",
+      "retry": "never",
+      "confirmation": "not_required",
+      "dispatcher": "execute_write_command",
+      "cli": {
+        "command": [
+          "dbsheet",
+          "record",
+          "create"
+        ],
+        "args": [
+          "file_id",
+          "sheet_id"
+        ],
+        "flags": {
+          "records_body": "records-body",
+          "prefer_id": "prefer-id"
+        }
+      }
+    },
+    {
+      "name": "dbsheet.record.update",
+      "summary": "更新记录",
+      "description": "批量更新记录。",
+      "http": "POST /v7/coop/dbsheet/{file_id}/sheets/{sheet_id}/records/update",
+      "examples": [
+        {
+          "description": "更新记录状态",
+          "arguments": {
+            "records_body": "[{\"id\":\"rec_xxx\",\"fields_value\":\"{\\\"状态\\\":\\\"已完成\\\"}\"}]",
+            "file_id": "f_abc123",
+            "sheet_id": "12345"
+          }
+        }
+      ],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "file_id": {
+            "type": "string",
+            "description": "文件 ID"
+          },
+          "sheet_id": {
+            "type": "string",
+            "description": "数据表 ID"
+          },
+          "records_body": {
+            "type": "string",
+            "description": "记录更新 JSON 数组，每项含 id 和 fields_value"
+          },
+          "prefer_id": {
+            "type": "boolean",
+            "description": "是否优先使用指定 ID"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "file_id",
+          "sheet_id"
+        ]
+      },
+      "effect": "write",
+      "retry": "never",
+      "confirmation": "not_required",
+      "dispatcher": "execute_write_command",
+      "cli": {
+        "command": [
+          "dbsheet",
+          "record",
+          "update"
+        ],
+        "args": [
+          "file_id",
+          "sheet_id"
+        ],
+        "flags": {
+          "records_body": "records-body",
+          "prefer_id": "prefer-id"
+        }
+      }
+    },
+    {
+      "name": "dbsheet.record.delete",
+      "summary": "删除记录",
+      "description": "批量删除记录。",
+      "http": "POST /v7/coop/dbsheet/{file_id}/sheets/{sheet_id}/records/batch_delete",
+      "examples": [
+        {
+          "description": "批量删除记录",
+          "arguments": {
+            "records": "rec_001,rec_002",
+            "file_id": "f_abc123",
+            "sheet_id": "12345"
+          }
+        }
+      ],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "file_id": {
+            "type": "string",
+            "description": "文件 ID"
+          },
+          "sheet_id": {
+            "type": "string",
+            "description": "数据表 ID"
+          },
+          "records": {
+            "type": "string",
+            "description": "待删除记录 ID 列表，多个用逗号分隔"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "file_id",
+          "sheet_id",
+          "records"
+        ]
+      },
+      "effect": "destructive",
+      "retry": "never",
+      "confirmation": "user_required",
+      "dispatcher": "execute_destructive_command",
+      "cli": {
+        "command": [
+          "dbsheet",
+          "record",
+          "delete"
+        ],
+        "args": [
+          "file_id",
+          "sheet_id"
+        ],
+        "flags": {
+          "records": "records"
+        }
+      }
+    },
+    {
+      "name": "meeting.list",
+      "summary": "获取会议列表",
+      "description": "获取指定时间范围的会议简要信息列表（60天内）。不传 join-code 返回已结束会议，传 join-code 返回进行中会议。",
+      "http": "GET /v7/meetings",
+      "examples": [
+        {
+          "description": "查询指定时间范围的会议列表",
+          "arguments": {
+            "start": "1700000000",
+            "end": "1700086400"
+          }
+        }
+      ],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "start": {
+            "type": "string",
+            "description": "查询开始时间（unix 时间，单位 sec）"
+          },
+          "end": {
+            "type": "string",
+            "description": "查询结束时间（unix 时间，单位 sec）"
+          },
+          "join_code": {
+            "type": "string",
+            "description": "入会码；传入时只返回进行中的会议，不传时只返回已结束的会议。应用身份下必须传入"
+          },
+          "page_token": {
+            "type": "string",
+            "description": "分页标记"
+          },
+          "page_size": {
+            "type": "integer",
+            "description": "分页大小，默认 20，最大 50",
+            "default": 20
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "start",
+          "end"
+        ]
+      },
+      "effect": "read",
+      "retry": "safe",
+      "confirmation": "not_required",
+      "dispatcher": "execute_read_command",
+      "cli": {
+        "command": [
+          "meeting",
+          "list"
+        ],
+        "args": [],
+        "flags": {
+          "start": "start",
+          "end": "end",
+          "join_code": "join-code",
+          "page_token": "page-token",
+          "page_size": "page-size"
+        }
+      }
+    },
+    {
+      "name": "meeting.get",
+      "summary": "获取会议详情",
+      "description": "获取一个会议的详细数据。",
+      "http": "GET /v7/meetings/{meeting_id}",
+      "examples": [
+        {
+          "description": "查看会议详情",
+          "arguments": {
+            "meeting_id": "mtg_abc123"
+          }
+        }
+      ],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "meeting_id": {
+            "type": "string",
+            "description": "会议 ID"
+          },
+          "id_type": {
+            "type": "string",
+            "description": "用户 ID 类型"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "meeting_id"
+        ]
+      },
+      "effect": "read",
+      "retry": "safe",
+      "confirmation": "not_required",
+      "dispatcher": "execute_read_command",
+      "cli": {
+        "command": [
+          "meeting",
+          "get"
+        ],
+        "args": [
+          "meeting_id"
+        ],
+        "flags": {
+          "id_type": "id-type"
+        }
+      }
+    },
+    {
+      "name": "meeting.end",
+      "summary": "结束会议",
+      "description": "结束一个进行中的会议。",
+      "http": "POST /v7/meetings/{meeting_id}/end",
+      "examples": [
+        {
+          "description": "结束指定会议",
+          "arguments": {
+            "meeting_id": "mtg_abc123"
+          }
+        }
+      ],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "meeting_id": {
+            "type": "string",
+            "description": "会议 ID"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "meeting_id"
+        ]
+      },
+      "effect": "write",
+      "retry": "never",
+      "confirmation": "user_required",
+      "dispatcher": "execute_confirmed_write_command",
+      "cli": {
+        "command": [
+          "meeting",
+          "end"
+        ],
+        "args": [
+          "meeting_id"
+        ],
+        "flags": {}
+      }
+    },
+    {
+      "name": "meeting.set-host",
+      "summary": "设置主持人",
+      "description": "设置会议的主持人。",
+      "http": "POST /v7/meetings/{meeting_id}/set_host",
+      "examples": [
+        {
+          "description": "设置新主持人",
+          "arguments": {
+            "host_user_id": "u_xyz789",
+            "meeting_id": "mtg_abc123"
+          }
+        }
+      ],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "meeting_id": {
+            "type": "string",
+            "description": "会议 ID"
+          },
+          "host_user_id": {
+            "type": "string",
+            "description": "新主持人用户 ID"
+          },
+          "id_type": {
+            "type": "string",
+            "description": "用户 ID 类型"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "meeting_id",
+          "host_user_id"
+        ]
+      },
+      "effect": "write",
+      "retry": "never",
+      "confirmation": "user_required",
+      "dispatcher": "execute_confirmed_write_command",
+      "cli": {
+        "command": [
+          "meeting",
+          "set-host"
+        ],
+        "args": [
+          "meeting_id"
+        ],
+        "flags": {
+          "host_user_id": "host-user-id",
+          "id_type": "id-type"
+        }
+      }
+    },
+    {
+      "name": "meeting.participant.list",
+      "summary": "获取参会人列表",
+      "description": "获取会议的参会人列表。",
+      "http": "GET /v7/meetings/{meeting_id}/participants",
+      "examples": [
+        {
+          "description": "查看会议参会人",
+          "arguments": {
+            "meeting_id": "mtg_abc123"
+          }
+        }
+      ],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "meeting_id": {
+            "type": "string",
+            "description": "会议 ID"
+          },
+          "page_token": {
+            "type": "string",
+            "description": "分页标记"
+          },
+          "page_size": {
+            "type": "integer",
+            "description": "分页大小，默认 20，最大 100",
+            "default": 20
+          },
+          "id_type": {
+            "type": "string",
+            "description": "用户 ID 类型"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "meeting_id"
+        ]
+      },
+      "effect": "read",
+      "retry": "safe",
+      "confirmation": "not_required",
+      "dispatcher": "execute_read_command",
+      "cli": {
+        "command": [
+          "meeting",
+          "participant",
+          "list"
+        ],
+        "args": [
+          "meeting_id"
+        ],
+        "flags": {
+          "page_token": "page-token",
+          "page_size": "page-size",
+          "id_type": "id-type"
+        }
+      }
+    },
+    {
+      "name": "meeting.participant.invite",
+      "summary": "邀请参会人",
+      "description": "邀请参会人进入会议，单次最多 20 个。",
+      "http": "POST /v7/meetings/{meeting_id}/participants/invite",
+      "examples": [
+        {
+          "description": "邀请多个用户参加会议",
+          "arguments": {
+            "invitees": "u1,u2,u3",
+            "meeting_id": "mtg_abc123"
+          }
+        }
+      ],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "meeting_id": {
+            "type": "string",
+            "description": "会议 ID"
+          },
+          "invitees": {
+            "type": "string",
+            "description": "被邀请人用户 ID，多个用逗号分隔，最多 20 个"
+          },
+          "id_type": {
+            "type": "string",
+            "description": "用户 ID 类型"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "meeting_id",
+          "invitees"
+        ]
+      },
+      "effect": "write",
+      "retry": "never",
+      "confirmation": "user_required",
+      "dispatcher": "execute_confirmed_write_command",
+      "cli": {
+        "command": [
+          "meeting",
+          "participant",
+          "invite"
+        ],
+        "args": [
+          "meeting_id"
+        ],
+        "flags": {
+          "invitees": "invitees",
+          "id_type": "id-type"
+        }
+      }
+    },
+    {
+      "name": "meeting.minute.list",
+      "summary": "获取纪要列表",
+      "description": "获取一个会议的纪要列表。",
+      "http": "GET /v7/meetings/{meeting_id}/minutes",
+      "examples": [
+        {
+          "description": "查看会议纪要列表",
+          "arguments": {
+            "meeting_id": "mtg_abc123"
+          }
+        }
+      ],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "meeting_id": {
+            "type": "string",
+            "description": "会议 ID"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "meeting_id"
+        ]
+      },
+      "effect": "read",
+      "retry": "safe",
+      "confirmation": "not_required",
+      "dispatcher": "execute_read_command",
+      "cli": {
+        "command": [
+          "meeting",
+          "minute",
+          "list"
+        ],
+        "args": [
+          "meeting_id"
+        ],
+        "flags": {}
+      }
+    },
+    {
+      "name": "meeting.minute-summary.get",
+      "summary": "获取纪要总结要点",
+      "description": "获取指定纪要的总结要点。",
+      "http": "GET /v7/meetings/{meeting_id}/minutes/{minute_id}/summary",
+      "examples": [
+        {
+          "description": "查看纪要总结",
+          "arguments": {
+            "meeting_id": "mtg_abc123",
+            "minute_id": "min_xyz789"
+          }
+        }
+      ],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "meeting_id": {
+            "type": "string",
+            "description": "会议 ID"
+          },
+          "minute_id": {
+            "type": "string",
+            "description": "纪要 ID"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "meeting_id",
+          "minute_id"
+        ]
+      },
+      "effect": "read",
+      "retry": "safe",
+      "confirmation": "not_required",
+      "dispatcher": "execute_read_command",
+      "cli": {
+        "command": [
+          "meeting",
+          "minute-summary",
+          "get"
+        ],
+        "args": [
+          "meeting_id",
+          "minute_id"
+        ],
+        "flags": {}
+      }
+    },
+    {
+      "name": "meeting.minute-transcript.get",
+      "summary": "获取纪要语音转写",
+      "description": "获取指定纪要的语音转写文本。",
+      "http": "GET /v7/meetings/{meeting_id}/minutes/{minute_id}/transcript",
+      "examples": [
+        {
+          "description": "查看纪要语音转写",
+          "arguments": {
+            "meeting_id": "mtg_abc123",
+            "minute_id": "min_xyz789"
+          }
+        }
+      ],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "meeting_id": {
+            "type": "string",
+            "description": "会议 ID"
+          },
+          "minute_id": {
+            "type": "string",
+            "description": "纪要 ID"
+          },
+          "id_type": {
+            "type": "string",
+            "description": "用户 ID 类型"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "meeting_id",
+          "minute_id"
+        ]
+      },
+      "effect": "read",
+      "retry": "safe",
+      "confirmation": "not_required",
+      "dispatcher": "execute_read_command",
+      "cli": {
+        "command": [
+          "meeting",
+          "minute-transcript",
+          "get"
+        ],
+        "args": [
+          "meeting_id",
+          "minute_id"
+        ],
+        "flags": {
+          "id_type": "id-type"
+        }
+      }
+    },
+    {
+      "name": "meeting.recording.list",
+      "summary": "获取录制列表",
+      "description": "获取一个会议的录制列表。",
+      "http": "GET /v7/meetings/{meeting_id}/recordings",
+      "examples": [
+        {
+          "description": "查看会议录制列表",
+          "arguments": {
+            "meeting_id": "mtg_abc123"
+          }
+        }
+      ],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "meeting_id": {
+            "type": "string",
+            "description": "会议 ID"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "meeting_id"
+        ]
+      },
+      "effect": "read",
+      "retry": "safe",
+      "confirmation": "not_required",
+      "dispatcher": "execute_read_command",
+      "cli": {
+        "command": [
+          "meeting",
+          "recording",
+          "list"
+        ],
+        "args": [
+          "meeting_id"
+        ],
+        "flags": {}
+      }
+    },
+    {
+      "name": "meeting.recording-summary.get",
+      "summary": "获取录制总结要点",
+      "description": "获取指定录制的总结要点。",
+      "http": "GET /v7/meetings/{meeting_id}/recordings/{recording_id}/summary",
+      "examples": [
+        {
+          "description": "查看录制总结",
+          "arguments": {
+            "meeting_id": "mtg_abc123",
+            "recording_id": "rec_xyz789"
+          }
+        }
+      ],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "meeting_id": {
+            "type": "string",
+            "description": "会议 ID"
+          },
+          "recording_id": {
+            "type": "string",
+            "description": "录制 ID"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "meeting_id",
+          "recording_id"
+        ]
+      },
+      "effect": "read",
+      "retry": "safe",
+      "confirmation": "not_required",
+      "dispatcher": "execute_read_command",
+      "cli": {
+        "command": [
+          "meeting",
+          "recording-summary",
+          "get"
+        ],
+        "args": [
+          "meeting_id",
+          "recording_id"
+        ],
+        "flags": {}
+      }
+    },
+    {
+      "name": "meeting.recording-transcript.get",
+      "summary": "获取录制语音转写",
+      "description": "获取指定录制的语音转写文本。",
+      "http": "GET /v7/meetings/{meeting_id}/recordings/{recording_id}/transcript",
+      "examples": [
+        {
+          "description": "查看录制语音转写",
+          "arguments": {
+            "meeting_id": "mtg_abc123",
+            "recording_id": "rec_xyz789"
+          }
+        }
+      ],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "meeting_id": {
+            "type": "string",
+            "description": "会议 ID"
+          },
+          "recording_id": {
+            "type": "string",
+            "description": "录制 ID"
+          },
+          "id_type": {
+            "type": "string",
+            "description": "用户 ID 类型"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "meeting_id",
+          "recording_id"
+        ]
+      },
+      "effect": "read",
+      "retry": "safe",
+      "confirmation": "not_required",
+      "dispatcher": "execute_read_command",
+      "cli": {
+        "command": [
+          "meeting",
+          "recording-transcript",
+          "get"
+        ],
+        "args": [
+          "meeting_id",
+          "recording_id"
+        ],
+        "flags": {
+          "id_type": "id-type"
+        }
+      }
+    },
+    {
+      "name": "drive.doclib.list",
+      "summary": "获取文档库列表",
+      "description": "获取当前用户有权限的文档库/团队文档列表。返回项含 drive 与 group。\n查询团队中的文件（两步，没有单接口）：取结果里的\nitems[].drive.id（doclib 没有顶层 drive_id），再执行\n`drive file list <drive_id> 0`\n（GET /v7/drives/{drive_id}/files/{parent_id}/children，\n根目录 parent_id=0）。不要走\n`drive list --allotee-type group` 作为主路径。\n全员团队：在结果里筛 data.items[].group.type == \"whole\"\n（不是 org_normal；GET /v7/doclibs 没有 type 过滤；\n公开 OpenAPI 的 group_type 枚举没有 whole，也没有「全员」字样）。\n不要用 GET /v7/doclib/search 列文件。",
+      "http": "GET /v7/doclibs",
+      "examples": [
+        {
+          "description": "查询自己加入的文档团队",
+          "arguments": {
+            "page_size": 20
+          }
+        },
+        {
+          "description": "仅获取自己拥有的文档库",
+          "arguments": {
+            "page_size": 20,
+            "user_role": "owner"
+          }
+        }
+      ],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "page_size": {
+            "type": "integer",
+            "description": "每页数量"
+          },
+          "page_token": {
+            "type": "string",
+            "description": "翻页 token"
+          },
+          "user_role": {
+            "type": "string",
+            "description": "按角色过滤（owner/admin/normal），多个用逗号分隔"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "page_size"
+        ]
+      },
+      "effect": "read",
+      "retry": "safe",
+      "confirmation": "not_required",
+      "dispatcher": "execute_read_command",
+      "cli": {
+        "command": [
+          "drive",
+          "doclib",
+          "list"
+        ],
+        "args": [],
+        "flags": {
+          "page_size": "page-size",
+          "page_token": "page-token",
+          "user_role": "user-role"
+        }
+      }
+    },
+    {
+      "name": "drive.doclib.get",
+      "summary": "获取文档库详情",
+      "description": "获取指定文档库的元信息（GET /v7/doclib/meta）。不是列文件。\n列文件请用 drive file list <drive_id> 0。",
+      "http": "GET /v7/doclib/meta",
+      "examples": [
+        {
+          "description": "获取文档库元信息",
+          "arguments": {
+            "drive_id": "dr_xxx"
+          }
+        }
+      ],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "drive_id": {
+            "type": "string",
+            "description": "文档库盘 ID"
+          },
+          "id_type": {
+            "type": "string",
+            "description": "ID 类型"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "drive_id"
+        ]
+      },
+      "effect": "read",
+      "retry": "safe",
+      "confirmation": "not_required",
+      "dispatcher": "execute_read_command",
+      "cli": {
+        "command": [
+          "drive",
+          "doclib",
+          "get"
+        ],
+        "args": [],
+        "flags": {
+          "drive_id": "drive-id",
+          "id_type": "id-type"
+        }
+      }
+    },
+    {
+      "name": "airpage.create",
+      "summary": "创建智能文档",
+      "description": "在指定云盘目录下创建智能文档（.otl）。\ntemplate-id 传空字符串表示空白文档。这不是内部 CLI 的 Markdown 写回。",
+      "http": "POST /v7/airpage/files",
+      "examples": [
+        {
+          "description": "在盘根目录创建空白智能文档",
+          "arguments": {
+            "drive_id": "dr_1",
+            "parent_id": "0",
+            "name": "会议纪要",
+            "template_id": "",
+            "on_name_conflict": "rename"
+          }
+        }
+      ],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "drive_id": {
+            "type": "string",
+            "description": "盘 ID"
+          },
+          "parent_id": {
+            "type": "string",
+            "description": "父目录 ID（根目录为 0）"
+          },
+          "name": {
+            "type": "string",
+            "description": "文档名称"
+          },
+          "template_id": {
+            "type": "string",
+            "description": "模板 ID；空白文档传空字符串",
+            "default": ""
+          },
+          "on_name_conflict": {
+            "type": "string",
+            "description": "同名冲突策略（rename / fail / overwrite）",
+            "default": "rename"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "drive_id",
+          "parent_id",
+          "name"
+        ]
+      },
+      "effect": "write",
+      "retry": "never",
+      "confirmation": "not_required",
+      "dispatcher": "execute_write_command",
+      "cli": {
+        "command": [
+          "airpage",
+          "create"
+        ],
+        "args": [],
+        "flags": {
+          "drive_id": "drive-id",
+          "parent_id": "parent-id",
+          "name": "name",
+          "template_id": "template-id",
+          "on_name_conflict": "on-name-conflict"
+        }
+      }
+    },
+    {
+      "name": "airpage.get",
+      "summary": "获取智能文档基本信息",
+      "description": "获取指定智能文档的基本信息。",
+      "http": "GET /v7/airpage/{file_id}",
+      "examples": [
+        {
+          "description": "获取智能文档元信息",
+          "arguments": {
+            "file_id": "f_001"
+          }
+        }
+      ],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "file_id": {
+            "type": "string",
+            "description": "智能文档文件 ID"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "file_id"
+        ]
+      },
+      "effect": "read",
+      "retry": "safe",
+      "confirmation": "not_required",
+      "dispatcher": "execute_read_command",
+      "cli": {
+        "command": [
+          "airpage",
+          "get"
+        ],
+        "args": [
+          "file_id"
+        ],
+        "flags": {}
+      }
+    },
+    {
+      "name": "airpage.block.get",
+      "summary": "查询智能文档块",
+      "description": "使用 v2 结构化 JSON 查询块（POST /v7/airpage/v2/{file_id}/blocks）。\n--block-id 默认 doc，返回整篇文档内容树。这不是 v1 不透明 arg，也不是 Markdown 写回。",
+      "http": "POST /v7/airpage/v2/{file_id}/blocks",
+      "examples": [
+        {
+          "description": "查询整篇文档的块树",
+          "arguments": {
+            "file_id": "f_001"
+          }
+        },
+        {
+          "description": "查询文档标题块",
+          "arguments": {
+            "block_id": "title",
+            "file_id": "f_001"
+          }
+        }
+      ],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "file_id": {
+            "type": "string",
+            "description": "智能文档文件 ID"
+          },
+          "block_id": {
+            "type": "string",
+            "description": "要查询的块 ID；doc 表示文档根，title 表示标题块",
+            "default": "doc"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "file_id"
+        ]
+      },
+      "effect": "read",
+      "retry": "safe",
+      "confirmation": "not_required",
+      "dispatcher": "execute_read_command",
+      "cli": {
+        "command": [
+          "airpage",
+          "block",
+          "get"
+        ],
+        "args": [
+          "file_id"
+        ],
+        "flags": {
+          "block_id": "block-id"
+        }
+      }
+    },
+    {
+      "name": "airpage.block.create",
+      "summary": "在智能文档中写入一段纯文本",
+      "description": "使用 v2 结构化 JSON 在指定父块下插入一个段落（POST /v7/airpage/v2/{file_id}/blocks/create）。\n--content 写入一段纯文本，不是 Markdown。默认插入到文档根（block-id=doc）。\n复杂块结构请用 api post /v7/airpage/v2/{file_id}/blocks/create。",
+      "http": "POST /v7/airpage/v2/{file_id}/blocks/create",
+      "examples": [
+        {
+          "description": "在文档根插入一段纯文本",
+          "arguments": {
+            "content": "test测试123",
+            "file_id": "f_001"
+          }
+        }
+      ],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "file_id": {
+            "type": "string",
+            "description": "智能文档文件 ID"
+          },
+          "content": {
+            "type": "string",
+            "description": "要写入的一段纯文本（不是 Markdown）"
+          },
+          "block_id": {
+            "type": "string",
+            "description": "父块 ID；doc 表示在文档根下插入",
+            "default": "doc"
+          },
+          "index": {
+            "type": "integer",
+            "description": "插入位置，从 0 开始；省略时由服务端默认插到首位"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "file_id",
+          "content"
+        ]
+      },
+      "effect": "write",
+      "retry": "never",
+      "confirmation": "not_required",
+      "dispatcher": "execute_write_command",
+      "cli": {
+        "command": [
+          "airpage",
+          "block",
+          "create"
+        ],
+        "args": [
+          "file_id"
+        ],
+        "flags": {
+          "content": "content",
+          "block_id": "block-id",
+          "index": "index"
+        }
+      }
+    },
+    {
+      "name": "airpage.block.update",
+      "summary": "更新智能文档段落文本",
+      "description": "使用 v2 结构化 JSON 替换目标段落的行内文本（POST /v7/airpage/v2/{file_id}/blocks/update）。\n--content 是一段纯文本，不是 Markdown。目标须是段落块 ID（可用 airpage block get 查看）。\n表格等复杂更新请用 api post /v7/airpage/v2/{file_id}/blocks/update。",
+      "http": "POST /v7/airpage/v2/{file_id}/blocks/update",
+      "examples": [
+        {
+          "description": "替换指定段落的纯文本",
+          "arguments": {
+            "block_id": "blk_001",
+            "content": "更新后的文本",
+            "file_id": "f_001"
+          }
+        }
+      ],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "file_id": {
+            "type": "string",
+            "description": "智能文档文件 ID"
+          },
+          "block_id": {
+            "type": "string",
+            "description": "要更新的段落块 ID"
+          },
+          "content": {
+            "type": "string",
+            "description": "替换后的一段纯文本（不是 Markdown）"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "file_id",
+          "block_id",
+          "content"
+        ]
+      },
+      "effect": "write",
+      "retry": "never",
+      "confirmation": "not_required",
+      "dispatcher": "execute_write_command",
+      "cli": {
+        "command": [
+          "airpage",
+          "block",
+          "update"
+        ],
+        "args": [
+          "file_id"
+        ],
+        "flags": {
+          "block_id": "block-id",
+          "content": "content"
+        }
+      }
+    },
+    {
+      "name": "airpage.block.delete",
+      "summary": "删除智能文档子块",
+      "description": "使用 v2 结构化 JSON 从父块的子块列表中按索引删除（POST /v7/airpage/v2/{file_id}/blocks/delete）。\n--start-index 包含，--end-index 不包含。默认父块为文档根（block-id=doc）。",
+      "http": "POST /v7/airpage/v2/{file_id}/blocks/delete",
+      "examples": [
+        {
+          "description": "删除文档根下第一个子块",
+          "arguments": {
+            "start_index": 0,
+            "end_index": 1,
+            "file_id": "f_001"
+          }
+        }
+      ],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "file_id": {
+            "type": "string",
+            "description": "智能文档文件 ID"
+          },
+          "block_id": {
+            "type": "string",
+            "description": "父块 ID；doc 表示从文档根下删除子块",
+            "default": "doc"
+          },
+          "start_index": {
+            "type": "integer",
+            "description": "删除范围起始索引（包含），从 0 开始"
+          },
+          "end_index": {
+            "type": "integer",
+            "description": "删除范围结束索引（不包含），必须大于 start-index"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "file_id",
+          "start_index",
+          "end_index"
+        ]
+      },
+      "effect": "destructive",
+      "retry": "never",
+      "confirmation": "user_required",
+      "dispatcher": "execute_destructive_command",
+      "cli": {
+        "command": [
+          "airpage",
+          "block",
+          "delete"
+        ],
+        "args": [
+          "file_id"
+        ],
+        "flags": {
+          "block_id": "block-id",
+          "start_index": "start-index",
+          "end_index": "end-index"
+        }
+      }
+    },
+    {
+      "name": "airpage.import.create",
+      "summary": "导入 OTL JSON",
+      "description": "向智能文档导入 OTL JSON 数据（POST /v7/airpage/{file_id}/import_json_data）。\n--content 按 OpenAPI 原样传入，不是 Markdown 明文。",
+      "http": "POST /v7/airpage/{file_id}/import_json_data",
+      "examples": [
+        {
+          "description": "导入 OTL JSON 内容",
+          "arguments": {
+            "content": "<openapi-content-string>",
+            "file_id": "f_001"
+          }
+        }
+      ],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "file_id": {
+            "type": "string",
+            "description": "智能文档文件 ID"
+          },
+          "content": {
+            "type": "string",
+            "description": "OTL JSON 内容（按 OpenAPI 原样；不是 Markdown）"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "file_id",
+          "content"
+        ]
+      },
+      "effect": "write",
+      "retry": "never",
+      "confirmation": "user_required",
+      "dispatcher": "execute_confirmed_write_command",
+      "cli": {
+        "command": [
+          "airpage",
+          "import",
+          "create"
+        ],
+        "args": [
+          "file_id"
+        ],
+        "flags": {
+          "content": "content"
+        }
+      }
+    },
+    {
+      "name": "airpage.export.create",
+      "summary": "创建智能文档导出任务",
+      "description": "将智能文档导出为 docx / json / pdf。\n--format 默认 docx。json 无请求体；docx 使用 --attrs/--version/--ai-check；\npdf 请求体字段很多，请用 `api post /v7/airpage/{file_id}/export_to_pdf --data`。",
+      "http": "POST /v7/airpage/{file_id}/export_to_docx",
+      "examples": [
+        {
+          "description": "创建转 docx 任务",
+          "arguments": {
+            "format": "docx",
+            "file_id": "f_001"
+          }
+        },
+        {
+          "description": "导出为 JSON",
+          "arguments": {
+            "format": "json",
+            "file_id": "f_001"
+          }
+        }
+      ],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "file_id": {
+            "type": "string",
+            "description": "智能文档文件 ID"
+          },
+          "format": {
+            "type": "string",
+            "description": "导出格式（docx / json / pdf）",
+            "default": "docx"
+          },
+          "attrs": {
+            "type": "string",
+            "description": "docx 导出 attrs",
+            "default": ""
+          },
+          "version": {
+            "type": "string",
+            "description": "docx 导出版本",
+            "default": ""
+          },
+          "ai_check": {
+            "type": "boolean",
+            "description": "docx 是否启用 AI 检查",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "file_id"
+        ]
+      },
+      "effect": "write",
+      "retry": "never",
+      "confirmation": "not_required",
+      "dispatcher": "execute_write_command",
+      "cli": {
+        "command": [
+          "airpage",
+          "export",
+          "create"
+        ],
+        "args": [
+          "file_id"
+        ],
+        "flags": {
+          "format": "format",
+          "attrs": "attrs",
+          "version": "version",
+          "ai_check": "ai-check"
+        }
+      }
+    },
+    {
+      "name": "airpage.export.get",
+      "summary": "查询智能文档导出任务",
+      "description": "查询导出任务结果（POST /v7/airpage/{file_id}/export_task/query，不是 GET）。",
+      "http": "POST /v7/airpage/{file_id}/export_task/query",
+      "examples": [
+        {
+          "description": "查询导出任务结果",
+          "arguments": {
+            "format": "docx",
+            "version": "1",
+            "task_id": "t_001",
+            "file_id": "f_001"
+          }
+        }
+      ],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "file_id": {
+            "type": "string",
+            "description": "智能文档文件 ID"
+          },
+          "format": {
+            "type": "string",
+            "description": "导出格式"
+          },
+          "version": {
+            "type": "string",
+            "description": "文档版本"
+          },
+          "task_id": {
+            "type": "string",
+            "description": "导出任务 ID"
+          },
+          "print": {
+            "type": "boolean",
+            "description": "是否打印",
+            "default": false
+          },
+          "internal_link": {
+            "type": "boolean",
+            "description": "是否使用内部链接",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "file_id",
+          "format",
+          "version",
+          "task_id"
+        ]
+      },
+      "effect": "read",
+      "retry": "safe",
+      "confirmation": "not_required",
+      "dispatcher": "execute_read_command",
+      "cli": {
+        "command": [
+          "airpage",
+          "export",
+          "get"
+        ],
+        "args": [
+          "file_id"
+        ],
+        "flags": {
+          "format": "format",
+          "version": "version",
+          "task_id": "task-id",
+          "print": "print",
+          "internal_link": "internal-link"
+        }
+      }
+    },
+    {
+      "name": "airsheet.file.create",
+      "summary": "创建智能表格",
+      "description": "在指定云盘中创建 .ksheet 智能表格文件。",
+      "http": "POST /v7/airsheet/files",
+      "examples": [
+        {
+          "description": "在盘根目录创建智能表格",
+          "arguments": {
+            "drive_id": "dr_1",
+            "name": "项目跟踪表",
+            "parent_id": "0"
+          }
+        }
+      ],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "drive_id": {
+            "type": "string",
+            "description": "盘 ID"
+          },
+          "name": {
+            "type": "string",
+            "description": "表格名称"
+          },
+          "parent_id": {
+            "type": "string",
+            "description": "父目录 ID（根目录为 0）"
+          },
+          "on_name_conflict": {
+            "type": "string",
+            "description": "同名冲突策略"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "drive_id",
+          "name"
+        ]
+      },
+      "effect": "write",
+      "retry": "never",
+      "confirmation": "not_required",
+      "dispatcher": "execute_write_command",
+      "cli": {
+        "command": [
+          "airsheet",
+          "file",
+          "create"
+        ],
+        "args": [],
+        "flags": {
+          "drive_id": "drive-id",
+          "name": "name",
+          "parent_id": "parent-id",
+          "on_name_conflict": "on-name-conflict"
+        }
+      }
+    },
+    {
+      "name": "airsheet.worksheet.list",
+      "summary": "列出工作表",
+      "description": "获取智能表格中的工作表列表。",
+      "http": "GET /v7/airsheet/{file_id}/worksheets",
+      "examples": [
+        {
+          "description": "列出工作表",
+          "arguments": {
+            "file_id": "f_001"
+          }
+        }
+      ],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "file_id": {
+            "type": "string",
+            "description": "智能表格文件 ID"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "file_id"
+        ]
+      },
+      "effect": "read",
+      "retry": "safe",
+      "confirmation": "not_required",
+      "dispatcher": "execute_read_command",
+      "cli": {
+        "command": [
+          "airsheet",
+          "worksheet",
+          "list"
+        ],
+        "args": [
+          "file_id"
+        ],
+        "flags": {}
+      }
+    },
+    {
+      "name": "airsheet.worksheet.create",
+      "summary": "创建工作表",
+      "description": "在智能表格中创建工作表。position 为必填对象，用 --position-body 传入 JSON。",
+      "http": "POST /v7/airsheet/{file_id}/worksheets",
+      "examples": [
+        {
+          "description": "在末尾创建工作表",
+          "arguments": {
+            "name": "Sheet2",
+            "position_body": "{\"end\":true}",
+            "file_id": "f_001"
+          }
+        }
+      ],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "file_id": {
+            "type": "string",
+            "description": "智能表格文件 ID"
+          },
+          "name": {
+            "type": "string",
+            "description": "工作表名"
+          },
+          "position_body": {
+            "type": "string",
+            "description": "插入位置 JSON（after_sheet_id / before_sheet_id / end）"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "file_id",
+          "position_body"
+        ]
+      },
+      "effect": "write",
+      "retry": "never",
+      "confirmation": "not_required",
+      "dispatcher": "execute_write_command",
+      "cli": {
+        "command": [
+          "airsheet",
+          "worksheet",
+          "create"
+        ],
+        "args": [
+          "file_id"
+        ],
+        "flags": {
+          "name": "name",
+          "position_body": "position-body"
+        }
+      }
+    },
+    {
+      "name": "airsheet.data.get",
+      "summary": "读取选区数据",
+      "description": "读取工作表指定行列范围内的单元格数据。",
+      "http": "GET /v7/airsheet/{file_id}/worksheets/{worksheet_id}/range_data",
+      "examples": [
+        {
+          "description": "读取左上角选区",
+          "arguments": {
+            "row_from": 0,
+            "row_to": 10,
+            "col_from": 0,
+            "col_to": 5,
+            "file_id": "f_001",
+            "worksheet_id": "1"
+          }
+        }
+      ],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "file_id": {
+            "type": "string",
+            "description": "智能表格文件 ID"
+          },
+          "worksheet_id": {
+            "type": "string",
+            "description": "工作表 ID"
+          },
+          "row_from": {
+            "type": "integer",
+            "description": "起始行"
+          },
+          "row_to": {
+            "type": "integer",
+            "description": "结束行"
+          },
+          "col_from": {
+            "type": "integer",
+            "description": "起始列"
+          },
+          "col_to": {
+            "type": "integer",
+            "description": "结束列"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "file_id",
+          "worksheet_id",
+          "row_from",
+          "row_to",
+          "col_from",
+          "col_to"
+        ]
+      },
+      "effect": "read",
+      "retry": "safe",
+      "confirmation": "not_required",
+      "dispatcher": "execute_read_command",
+      "cli": {
+        "command": [
+          "airsheet",
+          "data",
+          "get"
+        ],
+        "args": [
+          "file_id",
+          "worksheet_id"
+        ],
+        "flags": {
+          "row_from": "row-from",
+          "row_to": "row-to",
+          "col_from": "col-from",
+          "col_to": "col-to"
+        }
+      }
+    },
+    {
+      "name": "airsheet.data.update",
+      "summary": "更新选区数据",
+      "description": "用 JSON 更新选区单元格。不要使用内部 CLI 的 build_* 转换器。",
+      "http": "POST /v7/airsheet/{file_id}/worksheets/{worksheet_id}/range_data/batch_update",
+      "examples": [
+        {
+          "description": "更新一个单元格",
+          "arguments": {
+            "range_data_body": "[{\"row\":0,\"col\":0,\"op_type\":\"cell_operation_type_formula\",\"formula\":\"hello\"}]",
+            "file_id": "f_001",
+            "worksheet_id": "1"
+          }
+        }
+      ],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "file_id": {
+            "type": "string",
+            "description": "智能表格文件 ID"
+          },
+          "worksheet_id": {
+            "type": "string",
+            "description": "工作表 ID"
+          },
+          "range_data_body": {
+            "type": "string",
+            "description": "range_data JSON 数组"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "file_id",
+          "worksheet_id",
+          "range_data_body"
+        ]
+      },
+      "effect": "write",
+      "retry": "never",
+      "confirmation": "not_required",
+      "dispatcher": "execute_write_command",
+      "cli": {
+        "command": [
+          "airsheet",
+          "data",
+          "update"
+        ],
+        "args": [
+          "file_id",
+          "worksheet_id"
+        ],
+        "flags": {
+          "range_data_body": "range-data-body"
+        }
+      }
+    },
+    {
+      "name": "airsheet.data.delete",
+      "summary": "删除选区数据",
+      "description": "删除指定范围内的单元格数据。",
+      "http": "POST /v7/airsheet/{file_id}/worksheets/{worksheet_id}/range_data/batch_delete",
+      "examples": [
+        {
+          "description": "删除一个选区",
+          "arguments": {
+            "range_data_body": "[{\"row_from\":0,\"row_to\":1,\"col_from\":0,\"col_to\":1}]",
+            "file_id": "f_001",
+            "worksheet_id": "1"
+          }
+        }
+      ],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "file_id": {
+            "type": "string",
+            "description": "智能表格文件 ID"
+          },
+          "worksheet_id": {
+            "type": "string",
+            "description": "工作表 ID"
+          },
+          "range_data_body": {
+            "type": "string",
+            "description": "范围 JSON 数组"
+          },
+          "shift_type": {
+            "type": "string",
+            "description": "删除后的移动方式"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "file_id",
+          "worksheet_id",
+          "range_data_body"
+        ]
+      },
+      "effect": "destructive",
+      "retry": "never",
+      "confirmation": "user_required",
+      "dispatcher": "execute_destructive_command",
+      "cli": {
+        "command": [
+          "airsheet",
+          "data",
+          "delete"
+        ],
+        "args": [
+          "file_id",
+          "worksheet_id"
+        ],
+        "flags": {
+          "range_data_body": "range-data-body",
+          "shift_type": "shift-type"
+        }
+      }
+    },
+    {
+      "name": "airsheet.data.find",
+      "summary": "查找选区数据",
+      "description": "在工作表选区内按条件查找单元格。",
+      "http": "POST /v7/airsheet/{file_id}/worksheets/{worksheet_id}/range_data/find",
+      "examples": [
+        {
+          "description": "在选区内查找文本",
+          "arguments": {
+            "range_body": "{\"row_from\":0,\"row_to\":10,\"col_from\":0,\"col_to\":5}",
+            "filter_body": "{\"condition\":[],\"search\":[{\"col\":0,\"value\":[\"hello\"]}],\"duplicates\":{\"col\":[]}}",
+            "file_id": "f_001",
+            "worksheet_id": "1"
+          }
+        }
+      ],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "file_id": {
+            "type": "string",
+            "description": "智能表格文件 ID"
+          },
+          "worksheet_id": {
+            "type": "string",
+            "description": "工作表 ID"
+          },
+          "range_body": {
+            "type": "string",
+            "description": "查找范围 JSON"
+          },
+          "filter_body": {
+            "type": "string",
+            "description": "过滤条件 JSON"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "file_id",
+          "worksheet_id",
+          "range_body",
+          "filter_body"
+        ]
+      },
+      "effect": "read",
+      "retry": "safe",
+      "confirmation": "not_required",
+      "dispatcher": "execute_read_command",
+      "cli": {
+        "command": [
+          "airsheet",
+          "data",
+          "find"
+        ],
+        "args": [
+          "file_id",
+          "worksheet_id"
+        ],
+        "flags": {
+          "range_body": "range-body",
+          "filter_body": "filter-body"
+        }
+      }
+    },
+    {
+      "name": "airsheet.row.create",
+      "summary": "追加行",
+      "description": "向工作表追加行。range_data 用 JSON 传入，不使用内部 CLI 的 build_row_values。",
+      "http": "POST /v7/airsheet/{file_id}/worksheets/{worksheet_id}/rows",
+      "examples": [
+        {
+          "description": "追加一行",
+          "arguments": {
+            "range_data_body": "[{\"op_type\":\"cell_operation_type_formula\",\"formula\":\"a\"}]",
+            "file_id": "f_001",
+            "worksheet_id": "1"
+          }
+        }
+      ],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "file_id": {
+            "type": "string",
+            "description": "智能表格文件 ID"
+          },
+          "worksheet_id": {
+            "type": "string",
+            "description": "工作表 ID"
+          },
+          "range_data_body": {
+            "type": "string",
+            "description": "range_data JSON 数组"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "file_id",
+          "worksheet_id",
+          "range_data_body"
+        ]
+      },
+      "effect": "write",
+      "retry": "never",
+      "confirmation": "not_required",
+      "dispatcher": "execute_write_command",
+      "cli": {
+        "command": [
+          "airsheet",
+          "row",
+          "create"
+        ],
+        "args": [
+          "file_id",
+          "worksheet_id"
+        ],
+        "flags": {
+          "range_data_body": "range-data-body"
+        }
+      }
+    }
+  ]
+}

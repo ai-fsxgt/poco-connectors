@@ -1,0 +1,171 @@
+{
+  "schema_version": 1,
+  "platform_api_version": "1",
+  "key": "wps365",
+  "package_version": "1.0.0",
+  "authorization_contract_version": "1",
+  "default_locale": "zh-CN",
+  "locales": [
+    "zh-CN",
+    "en"
+  ],
+  "presentation": {
+    "name_key": "name",
+    "description_key": "description",
+    "category": "效率工具",
+    "sections": [
+      {
+        "type": "notice",
+        "title_key": "authorization.title",
+        "description_key": "authorization.description"
+      },
+      {
+        "type": "capability_list",
+        "title_key": "capabilities.title",
+        "items": [
+          {
+            "title_key": "capabilities.documents.title",
+            "description_key": "capabilities.documents.description"
+          },
+          {
+            "title_key": "capabilities.collaboration.title",
+            "description_key": "capabilities.collaboration.description"
+          },
+          {
+            "title_key": "capabilities.mail.title",
+            "description_key": "capabilities.mail.description"
+          },
+          {
+            "title_key": "capabilities.safety.title",
+            "description_key": "capabilities.safety.description"
+          }
+        ]
+      },
+      {
+        "type": "example_list",
+        "title_key": "examples.title",
+        "items": [
+          {
+            "title_key": "examples.schedule.title",
+            "description_key": "examples.schedule.description"
+          },
+          {
+            "title_key": "examples.document.title",
+            "description_key": "examples.document.description"
+          },
+          {
+            "title_key": "examples.meeting.title",
+            "description_key": "examples.meeting.description"
+          }
+        ]
+      }
+    ],
+    "connection_actions": [
+      {
+        "type": "reauthorize",
+        "label_key": "actions.reauthorize"
+      }
+    ]
+  },
+  "connection_policy": "single_per_user",
+  "permission_key": "feature.connector.wps365",
+  "configuration": {
+    "fields": [
+      {
+        "key": "client_id",
+        "type": "text",
+        "label_key": "configuration.clientId.label",
+        "description_key": "configuration.clientId.description",
+        "group_key": "configuration.group",
+        "required": true,
+        "min_length": 1,
+        "max_length": 255
+      },
+      {
+        "key": "client_secret",
+        "type": "secret",
+        "label_key": "configuration.clientSecret.label",
+        "description_key": "configuration.clientSecret.description",
+        "group_key": "configuration.group",
+        "required": true,
+        "min_length": 1,
+        "max_length": 255
+      }
+    ]
+  },
+  "auth": {
+    "strategy": "oauth_authorization_code",
+    "interaction": "redirect",
+    "fields": [],
+    "options": {
+      "type": "oauth_authorization_code",
+      "discovery": {
+        "type": "static",
+        "issuer": "https://openapi.wps.cn",
+        "authorization_url": "https://openapi.wps.cn/oauth2/auth",
+        "token_url": "https://openapi.wps.cn/oauth2/token"
+      },
+      "client_id_configuration_field": "client_id",
+      "client_secret_configuration_field": "client_secret",
+      "token_endpoint_auth_method": "client_secret_post",
+      "scopes": [
+        "kso.airpage.readwrite,kso.airsheet.readwrite,kso.calendar.readwrite,kso.calendar_events.readwrite,kso.chat.readwrite,kso.chat_message.readwrite,kso.contact.read,kso.dbsheet.readwrite,kso.doclib.readwrite,kso.drive.readwrite,kso.file.readwrite,kso.file_link.readwrite,kso.file_search.readwrite,kso.file_version.readwrite,kso.mail.readwrite,kso.mailbox.readwrite,kso.meeting.readwrite,kso.meeting_minutes.readwrite,kso.meeting_minutes_content.read,kso.meeting_recording.readwrite,kso.meeting_recording_content.read,kso.user_base.read"
+      ],
+      "account_identity": "connection_id"
+    }
+  },
+  "runtime": {
+    "adapter": "program",
+    "transport": "program",
+    "options": {
+      "type": "program"
+    }
+  },
+  "program": {
+    "protocol_version": 1,
+    "runtime": "python",
+    "entrypoint": "provider/main.py",
+    "capabilities": []
+  },
+  "tool_policy": {
+    "default": "deny",
+    "rules": [
+      {
+        "tool": "search_commands",
+        "effect": "read",
+        "retry": "safe",
+        "confirmation": "not_required"
+      },
+      {
+        "tool": "execute_read_command",
+        "effect": "read",
+        "retry": "safe",
+        "confirmation": "not_required"
+      },
+      {
+        "tool": "execute_write_command",
+        "effect": "write",
+        "retry": "never",
+        "confirmation": "not_required"
+      },
+      {
+        "tool": "execute_confirmed_write_command",
+        "effect": "write",
+        "retry": "never",
+        "confirmation": "user_required"
+      },
+      {
+        "tool": "execute_destructive_command",
+        "effect": "destructive",
+        "retry": "never",
+        "confirmation": "user_required"
+      }
+    ]
+  },
+  "skills": [
+    {
+      "key": "wps365",
+      "path": "skills/wps365"
+    }
+  ]
+}

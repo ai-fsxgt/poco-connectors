@@ -1,0 +1,28 @@
+WPS 365 连接器来源说明
+
+运行时：官方 wps365-cli v0.3.6 Linux amd64 二进制，原样随包分发，见 PATCHES.md。
+来源：https://github.com/wps365-open/cli/releases/tag/v0.3.6（提交 945a1d6f8df5f4e54100ff9b3d8ad3eb8f87cb08）
+归档 SHA-256: 68b955a8488edcb82ed5373752a937d9ec3588abfb550223dda3d6f0c1a27588（与 GitHub 发布摘要一致，见 provider/vendor/upstream-checksums.txt）
+官方仓库 README 声明 MIT 许可，但仓库未包含 LICENSE 文件和源码；本包不另行声明许可授权。
+
+命令定义：CLI 不内置命令定义，首次运行时从 https://open.wps.cn/v7/developer/cli_tools/specs/{api,curated} 下载。
+本包固定 2026-12-02 下载的官方文件，调用前放入临时配置目录，CLI 不再联网获取：
+- provider/vendor/spec/api.yaml ← https://img.qwps.cn/cli_tools/specs/api.27f424d7.yaml
+  SHA-256: f16d90a71565ef05834ce5b4723a8c34cc8a4b4476f3c0cfbd9bae7da62c9d84
+- provider/vendor/spec/curated.yaml ← https://img.qwps.cn/cli_tools/specs/curated.3129ec0a.yaml
+  SHA-256: 4d839a82289f76f556b8c1da30337a217acdc6db1acf0f1992b9d8a5b164dac4
+
+工具目录 provider/catalog.json 由 curated.yaml 的 120 条精装命令生成，收录其中 106 条支持用户身份（delegated）且说明未标注「仅支持应用身份」的命令；
+参数名把 CLI 选项的连字符换成下划线，类型、必填项和默认值沿用官方定义，官方示例转为 JSON 参数。
+风险、确认要求和调用入口由本连接器登记：GET 与用 POST 实现的查询为只读；创建、修改为写入；
+发送邮件、回复消息、加群成员、开关分享、结束会议、设置主持人、邀请参会人、添加日程参与者、导入 OTL 为需确认的写入；删除与移除为删除。
+
+授权：Poco 标准 OAuth 授权码，端点 https://openapi.wps.cn/oauth2/auth 与 /oauth2/token，客户端为企业自建应用。
+WPS 要求多个权限用英文逗号连接，因此清单把 22 个权限写成一个逗号拼接的字符串。
+CLI 通过 WPS365_ACCESS_TOKEN 接收 Token，不读写本地凭据、不刷新 Token；刷新由 Poco 完成。
+
+调用方式：Provider 每次在临时目录运行 `wps365-cli -o json --timeout 60s <命令> --选项=值 -- <位置参数>`。
+本地模拟服务验证（HTTP 401、429、500、503）中每次调用只发送一次请求，CLI 不自动重试；
+预置命令定义后无版本检查或定义下载等额外请求。
+
+平台边界：单次调用 75 秒（CLI 请求超时 60 秒）、参数 256 KiB、输出 5 MiB。
