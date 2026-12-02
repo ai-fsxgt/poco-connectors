@@ -1,17 +1,35 @@
 import hashlib
 import json
+import os
+import platform
+import signal
+import subprocess
 import sys
-import time
+import tarfile
+import tempfile
 from pathlib import Path
 from typing import Any
 
-import httpx
-
-_ENDPOINT = "https://mcp-center.wps.cn/skill_hub/mcp"
-_SKILL_VERSION = "1.4.12"
-_REQUEST_SOURCE = "poco"
-_PROTOCOL_VERSION = "2025-06-18"
-_MAX_TOOL_PAGES = 20
+_PROVIDER_ROOT = Path(__file__).parent
+_VENDOR_ROOT = _PROVIDER_ROOT / "vendor"
+_CLI_ARCHIVE = "kdocs-cli-2.9.15-linux-amd64.tar.gz"
+_CLI_VERSION = "2.9.15"
+_CLI_TIMEOUT_MS = 20000
+_PROCESS_TIMEOUT_SECONDS = 25
+# 参与授权指纹计算，改动会让所有已授权连接被要求重新授权；Token 本身未变化。
+_AUTHORIZATION_IDENTITY = {
+    "endpoint": "https://mcp-center.wps.cn/skill_hub/mcp",
+    "skill_version": "1.4.12",
+}
+_PASSTHROUGH_ENV = {
+    "HTTP_PROXY",
+    "HTTPS_PROXY",
+    "NO_PROXY",
+    "SSL_CERT_DIR",
+    "SSL_CERT_FILE",
+    "LANG",
+    "LC_ALL",
+}
 
 _TOOL_POLICIES = {
     "search_tools": ("read", "safe", "not_required"),
@@ -69,196 +87,9 @@ def _token_from_context(context: dict[str, Any]) -> str:
     return token.strip()
 
 
-def _http_error(response: httpx.Response, action: str) -> ProgramError:
-    if response.status_code in {401, 403}:
-        return ProgramError("authorization_required", "金山文档授权已失效，请重新授权")
-    if response.status_code == 429:
-        return ProgramError("rate_limited", "金山文档请求过于频繁，请稍后重试")
-    if response.status_code >= 500:
-        return ProgramError("unavailable", f"金山文档 {action} 服务暂时不可用", retryable=True)
-    return ProgramError(
-        "external_error", f"金山文档 {action} 请求失败（HTTP {response.status_code}）"
-    )
-
-
-def _parse_message(response: httpx.Response) -> dict[str, Any]:
-    try:
-        payload = response.json()
-    except ValueError:
-        payload = None
-    if isinstance(payload, dict):
-        return payload
-    events: list[dict[str, Any]] = []
-    for event in response.text.replace("\r\n", "\n").split("\n\n"):
-        data = "\n".join(
-            line[5:].lstrip() for line in event.splitlines() if line.startswith("data:")
-        )
-        if not data or data == "[DONE]":
-            continue
-        try:
-            candidate = json.loads(data)
-        except ValueError:
-            continue
-        if isinstance(candidate, dict):
-            events.append(candidate)
-    if not events:
-        raise ProgramError("external_error", "金山文档 MCP 响应格式错误")
-    return events[-1]
-
-
-class _McpClient:
-    def __init__(self, token: str) -> None:
-        self._client = httpx.Client(
-            follow_redirects=False,
-            headers={
-                "Authorization": f"Bearer {token}",
-                "X-Skill-Version": _SKILL_VERSION,
-                "X-Request-Source": _REQUEST_SOURCE,
-                "Accept": "application/json, text/event-stream",
-                "Content-Type": "application/json",
-                "MCP-Protocol-Version": _PROTOCOL_VERSION,
-            },
-        )
-        self._deadline = time.monotonic() + 25.0
-        self._session_id: str | None = None
-        self._request_id = 0
-
-    def __enter__(self) -> "_McpClient":
-        try:
-            self._initialize()
-        except Exception:
-            self._client.close()
-            raise
-        return self
-
-    def __exit__(self, *_args: object) -> None:
-        self._client.close()
-
-    def _post(
-        self, payload: dict[str, Any], *, timeout: float, expect_response: bool = True
-    ) -> dict[str, Any] | None:
-        remaining = self._deadline - time.monotonic()
-        if remaining <= 0:
-            raise ProgramError("unavailable", "金山文档请求超时，请先核实操作状态")
-        timeout = min(timeout, remaining)
-        headers = {"Mcp-Session-Id": self._session_id} if self._session_id else {}
-        try:
-            response = self._client.post(
-                _ENDPOINT,
-                headers=headers,
-                json=payload,
-                timeout=httpx.Timeout(timeout, connect=min(4.0, timeout)),
-            )
-        except httpx.RequestError as exc:
-            raise ProgramError(
-                "unavailable", "金山文档 MCP 服务连接失败", retryable=True
-            ) from exc
-        if response.status_code not in {200, 202, 204}:
-            raise _http_error(response, "MCP")
-        session_id = response.headers.get("Mcp-Session-Id")
-        if session_id:
-            self._session_id = session_id
-        if not expect_response:
-            return None
-        if response.status_code in {202, 204} or not response.content:
-            raise ProgramError("external_error", "金山文档 MCP 未返回调用结果")
-        message = _parse_message(response)
-        if message.get("jsonrpc") != "2.0" or message.get("id") != payload.get("id"):
-            raise ProgramError("external_error", "金山文档 MCP 响应标识无效")
-        error = message.get("error")
-        if isinstance(error, dict):
-            error_message = error.get("message")
-            raise ProgramError(
-                "external_error",
-                str(error_message)[:2000] if error_message else "金山文档 MCP 调用失败",
-            )
-        result = message.get("result")
-        if not isinstance(result, dict):
-            raise ProgramError("external_error", "金山文档 MCP 调用结果格式错误")
-        return result
-
-    def _request(
-        self, method: str, params: dict[str, Any] | None = None, *, timeout: float
-    ) -> dict[str, Any]:
-        self._request_id += 1
-        payload: dict[str, Any] = {
-            "jsonrpc": "2.0",
-            "id": self._request_id,
-            "method": method,
-        }
-        if params is not None:
-            payload["params"] = params
-        result = self._post(payload, timeout=timeout)
-        assert result is not None
-        return result
-
-    def _initialize(self) -> None:
-        result = self._request(
-            "initialize",
-            {
-                "protocolVersion": _PROTOCOL_VERSION,
-                "capabilities": {},
-                "clientInfo": {"name": "POCO", "version": "1"},
-            },
-            timeout=8.0,
-        )
-        protocol_version = result.get("protocolVersion")
-        if not isinstance(protocol_version, str) or not protocol_version:
-            raise ProgramError("external_error", "金山文档 MCP 初始化响应无效")
-        self._client.headers["MCP-Protocol-Version"] = protocol_version
-        self._post(
-            {"jsonrpc": "2.0", "method": "notifications/initialized"},
-            timeout=3.0,
-            expect_response=False,
-        )
-
-    def list_tools(self) -> list[dict[str, Any]]:
-        tools: list[dict[str, Any]] = []
-        cursor: str | None = None
-        seen: set[str] = set()
-        for _ in range(_MAX_TOOL_PAGES):
-            result = self._request(
-                "tools/list", {"cursor": cursor} if cursor else None, timeout=8.0
-            )
-            page = result.get("tools")
-            if not isinstance(page, list) or not all(
-                isinstance(tool, dict) for tool in page
-            ):
-                raise ProgramError("external_error", "金山文档工具目录格式错误")
-            tools.extend(page)
-            next_cursor = result.get("nextCursor")
-            if next_cursor is None:
-                return tools
-            if (
-                not isinstance(next_cursor, str)
-                or not next_cursor
-                or next_cursor in seen
-            ):
-                raise ProgramError("external_error", "金山文档工具目录游标无效")
-            seen.add(next_cursor)
-            cursor = next_cursor
-        raise ProgramError("external_error", "金山文档工具目录分页过多")
-
-    def call_tool(self, name: str, arguments: dict[str, Any]) -> dict[str, Any]:
-        return self._request(
-            "tools/call", {"name": name, "arguments": arguments}, timeout=25.0
-        )
-
-
-def _digest(value: Any) -> str:
-    source = json.dumps(
-        value,
-        ensure_ascii=False,
-        separators=(",", ":"),
-        sort_keys=True,
-        allow_nan=False,
-    ).encode()
-    return hashlib.sha256(source).hexdigest()
-
-
 def _catalog() -> dict[str, Any]:
     return json.loads(
-        Path(__file__).with_name("catalog.json").read_text(encoding="utf-8")
+        (_PROVIDER_ROOT / "catalog.json").read_text(encoding="utf-8")
     )
 
 
@@ -290,8 +121,7 @@ def _validate_arguments(
             raise ProgramError(
                 "bad_request", f"{path} 缺少参数：{', '.join(sorted(missing))}"
             )
-        # 官方留空的嵌套对象承载业务数据；有明确字段的对象禁止额外参数。
-        if properties or schema.get("additionalProperties") is False:
+        if schema.get("additionalProperties") is False:
             extra = value.keys() - properties.keys()
             if extra:
                 raise ProgramError(
@@ -305,102 +135,122 @@ def _validate_arguments(
             _validate_arguments(item, schema["items"], f"{path}[{index}]")
 
 
-def _check_result(
-    result: dict[str, Any], *, require_business_code: bool = False
-) -> None:
-    if result.get("isError"):
-        message = next(
-            (
-                item["text"]
-                for item in result.get("content", [])
-                if isinstance(item, dict)
-                and item.get("type") == "text"
-                and isinstance(item.get("text"), str)
-            ),
-            "金山文档工具返回错误",
+def _extract_cli(runtime_root: Path) -> Path:
+    if platform.system() != "Linux" or platform.machine().lower() not in {
+        "x86_64",
+        "amd64",
+    }:
+        raise ProgramError("unavailable", "金山文档连接器运行时仅支持 Linux amd64")
+    archive = _VENDOR_ROOT / _CLI_ARCHIVE
+    try:
+        checksums = json.loads((_VENDOR_ROOT / "checksums.json").read_text())
+        if hashlib.sha256(archive.read_bytes()).hexdigest() != checksums[_CLI_ARCHIVE]:
+            raise ValueError("checksum mismatch")
+        with tarfile.open(archive, "r:gz") as source:
+            member = source.getmember("kdocs-cli")
+            if not member.isfile() or member.size > 80 * 1024 * 1024:
+                raise ValueError("invalid runtime archive")
+            stream = source.extractfile(member)
+            if stream is None:
+                raise ValueError("missing runtime binary")
+            target = runtime_root / "kdocs-cli"
+            target.write_bytes(stream.read())
+            target.chmod(0o700)
+    except (OSError, KeyError, ValueError, tarfile.TarError) as exc:
+        raise ProgramError("external_error", "金山文档 CLI 运行时校验失败") from exc
+    return target
+
+
+def _cli_error(stderr: str) -> ProgramError:
+    try:
+        payload = json.loads(stderr)
+    except ValueError:
+        payload = None
+    if not isinstance(payload, dict):
+        return ProgramError(
+            "external_error", stderr.strip() or "金山文档 CLI 执行失败"
         )
-        raise ProgramError("external_error", message[:2000])
-    payloads = []
-    structured = result.get("structuredContent")
-    if isinstance(structured, dict):
-        payloads.append(structured)
-    for item in result.get("content", []):
-        if isinstance(item, dict) and item.get("type") == "text":
-            try:
-                payload = json.loads(item["text"])
-            except (ValueError, KeyError):
-                continue
-            if isinstance(payload, dict):
-                payloads.append(payload)
-    found_code = False
-    for payload in payloads:
-        if "code" not in payload:
-            continue
-        found_code = True
-        code = payload["code"]
-        if code == 0:
-            continue
-        if code == 400006:
-            raise ProgramError("authorization_required", "WPS Token 无效，请重新授权")
-        if code in {429001, 429002}:
-            raise ProgramError("rate_limited", f"金山文档已限频或熔断（{code}），请停止请求")
-        message = payload.get("message") or payload.get("msg") or "金山文档业务请求失败"
-        raise ProgramError("external_error", f"{str(message)[:2000]}（错误码 {code}）")
-    if require_business_code and not found_code:
-        raise ProgramError("external_error", "金山文档授权验证缺少业务状态码")
+    code = payload.get("code")
+    status = payload.get("http_status")
+    message = str(payload.get("message") or "")
+    if code == 400006 or status == 401:
+        return ProgramError("authorization_required", "WPS Token 无效或已过期，请重新授权")
+    if code in {429001, 429002} or status == 429:
+        return ProgramError(
+            "rate_limited", f"金山文档已限频或熔断（{code or status}），请停止请求：{message}"
+        )
+    if isinstance(status, int) and status >= 500:
+        return ProgramError(
+            "unavailable", f"金山文档服务暂时不可用（HTTP {status}）", retryable=True
+        )
+    if status is None and message.startswith("request failed"):
+        return ProgramError(
+            "unavailable", "金山文档请求失败或超时；写操作可能已完成，请先核实操作状态"
+        )
+    label = f"HTTP {status}" if status else f"错误码 {code}"
+    return ProgramError(
+        "external_error", f"{message or '金山文档业务请求失败'}（{label}）"
+    )
 
 
-def _content_blocks(result: dict[str, Any]) -> list[dict[str, Any]]:
-    content = result.get("content", [])
-    if not isinstance(content, list):
-        raise ProgramError("external_error", "金山文档工具内容格式错误")
-    converted: list[dict[str, Any]] = []
-    for item in content:
-        if not isinstance(item, dict):
-            raise ProgramError("external_error", "金山文档工具内容项格式错误")
-        item_type = item.get("type")
-        if item_type == "text" and isinstance(item.get("text"), str):
-            converted.append({"type": "text", "text": item["text"]})
-        elif (
-            item_type in {"image", "audio"}
-            and isinstance(item.get("data"), str)
-            and isinstance(item.get("mimeType"), str)
-        ):
-            converted.append(
-                {"type": item_type, "data": item["data"], "mime_type": item["mimeType"]}
-            )
-        elif (
-            item_type == "resource_link"
-            and isinstance(item.get("uri"), str)
-            and isinstance(item.get("name"), str)
-        ):
-            block: dict[str, Any] = {
-                "type": "resource_link",
-                "uri": item["uri"],
-                "name": item["name"],
+def _run_cli(token: str, name: str, arguments: dict[str, Any]) -> str:
+    with tempfile.TemporaryDirectory(prefix="poco-kdocs-") as directory:
+        runtime_root = Path(directory)
+        binary = _extract_cli(runtime_root)
+        args_file = runtime_root / "arguments.json"
+        args_file.write_text(json.dumps(arguments, ensure_ascii=False), encoding="utf-8")
+        environment = {
+            key: value for key, value in os.environ.items() if key in _PASSTHROUGH_ENV
+        }
+        environment.update(
+            {
+                "HOME": str(runtime_root),
+                "KDOCS_CLI_DISABLE_HELP_TELEMETRY": "1",
+                "KDOCS_CLI_DISABLE_TOOLS_SEARCH_TELEMETRY": "1",
             }
-            if isinstance(item.get("description"), str):
-                block["description"] = item["description"]
-            if isinstance(item.get("mimeType"), str):
-                block["mime_type"] = item["mimeType"]
-            converted.append(block)
-        elif item_type == "resource" and isinstance(item.get("resource"), dict):
-            resource = item["resource"]
-            if not isinstance(resource.get("uri"), str):
-                raise ProgramError("external_error", "金山文档资源缺少 URI")
-            block = {"type": "resource", "uri": resource["uri"]}
-            if isinstance(resource.get("mimeType"), str):
-                block["mime_type"] = resource["mimeType"]
-            if isinstance(resource.get("text"), str):
-                block["text"] = resource["text"]
-            elif isinstance(resource.get("blob"), str):
-                block["data"] = resource["blob"]
-            else:
-                raise ProgramError("external_error", "金山文档资源缺少有效内容")
-            converted.append(block)
-        else:
-            raise ProgramError("external_error", "金山文档返回了不支持的内容类型")
-    return converted
+        )
+        command = [
+            str(binary),
+            "call",
+            name,
+            "--file",
+            str(args_file),
+            "--token",
+            token,
+            "--timeout",
+            str(_CLI_TIMEOUT_MS),
+        ]
+        with (
+            tempfile.TemporaryFile() as stdout_file,
+            tempfile.TemporaryFile() as stderr_file,
+        ):
+            process = subprocess.Popen(
+                command,
+                cwd=runtime_root,
+                env=environment,
+                stdin=subprocess.DEVNULL,
+                stdout=stdout_file,
+                stderr=stderr_file,
+                start_new_session=True,
+            )
+            try:
+                return_code = process.wait(timeout=_PROCESS_TIMEOUT_SECONDS)
+            except subprocess.TimeoutExpired as exc:
+                try:
+                    os.killpg(process.pid, signal.SIGKILL)
+                except ProcessLookupError:
+                    pass
+                process.wait()
+                raise ProgramError(
+                    "unavailable", "金山文档请求超时；写操作可能已完成，请先核实操作状态"
+                ) from exc
+            stdout_file.seek(0)
+            stderr_file.seek(0)
+            stdout = stdout_file.read().decode("utf-8", errors="replace")
+            stderr = stderr_file.read().decode("utf-8", errors="replace")
+    if return_code != 0:
+        raise _cli_error(stderr)
+    return stdout.strip()
 
 
 def configuration_validate(_context: dict[str, Any]) -> dict[str, Any]:
@@ -408,7 +258,7 @@ def configuration_validate(_context: dict[str, Any]) -> dict[str, Any]:
 
 
 def authorization_identity(_context: dict[str, Any]) -> dict[str, Any]:
-    return {"identity": {"endpoint": _ENDPOINT, "skill_version": _SKILL_VERSION}}
+    return {"identity": _AUTHORIZATION_IDENTITY}
 
 
 def authorization_begin(_context: dict[str, Any]) -> dict[str, Any]:
@@ -420,24 +270,22 @@ def authorization_complete(context: dict[str, Any]) -> dict[str, Any]:
     if not isinstance(submission, dict) or submission.get("type") != "credentials":
         raise ProgramError("bad_request", "金山文档需要提交 Token")
     token = _token_from_values(submission.get("values"))
-    with _McpClient(token) as client:
-        result = client.call_tool("list_latest_items", {"page_size": 1})
-    _check_result(result, require_business_code=True)
+    _run_cli(token, "list_latest_items", {"page_size": 1})
     return {
         "external_account_name": "金山文档用户",
         "credential": {"values": {"access_token": token}},
-        "public_metadata": {"endpoint": _ENDPOINT, "skill_version": _SKILL_VERSION},
+        "public_metadata": {"cli_version": _CLI_VERSION},
     }
 
 
 def tools_discover(context: dict[str, Any]) -> dict[str, Any]:
     _token_from_context(context)
-    revision = _digest(_catalog())
+    revision = _catalog()["source"]["registry_sha256"]
     descriptions = {
-        "search_tools": "搜索包内固定的金山文档官方目录，返回完整参数、风险和调用入口；支持分页。",
+        "search_tools": "搜索包内固定的金山文档官方目录，返回工具卡、参数、风险和调用入口；支持分页。",
         "execute_read_tool": "调用目录中标记为只读的官方工具。先使用 search_tools 获取参数。",
         "execute_write_tool": "调用目录中的普通写入工具，禁止自动重试。",
-        "execute_confirmed_write_tool": "经用户确认后调用分享、权限、评论或覆盖等敏感写入工具，禁止重试。",
+        "execute_confirmed_write_tool": "经用户确认后调用分享、权限、评论、自动化或覆盖等敏感写入工具，禁止重试。",
         "execute_destructive_tool": "经用户确认后调用删除或包含删除能力的工具，禁止重试。",
         "execute_unknown_tool": "经用户确认后调用目录中风险无法确定的工具，禁止重试。",
     }
@@ -471,9 +319,11 @@ def _search_tools(arguments: dict[str, Any], catalog: dict[str, Any]) -> dict[st
             for term in terms
         )
     ]
+    # 工具卡标题沿用 CLI 命令名（如 drive.read_file），与目录中的调用名不同。
     matches.sort(
         key=lambda tool: (
-            tool["name"].casefold() != query,
+            tool["name"].casefold() != query
+            and not tool["description"].casefold().startswith(f"# {query}\n"),
             not tool["name"].casefold().startswith(query),
             tool["name"],
         )
@@ -482,7 +332,7 @@ def _search_tools(arguments: dict[str, Any], catalog: dict[str, Any]) -> dict[st
     limit = arguments.get("limit", 10)
     page = matches[offset : offset + limit]
     return {
-        "catalog_revision": catalog["source"]["sha256"],
+        "catalog_revision": catalog["source"]["registry_sha256"],
         "total": len(matches),
         "tools": page,
         "next_offset": offset + len(page)
@@ -520,21 +370,14 @@ def tool_invoke(context: dict[str, Any]) -> dict[str, Any]:
         raise ProgramError("action_forbidden", "调用入口与工具风险或确认要求不匹配")
     _validate_arguments(arguments["arguments"], tool["input_schema"])
     # 用户确认由 POCO 在启动 Provider 前消费；调用方不能自报风险或确认状态。
-    with _McpClient(token) as client:
-        remote = next(
-            (item for item in client.list_tools() if item.get("name") == tool["name"]),
-            None,
-        )
-        if remote is None or _digest(remote) != tool["source_revision"]:
-            raise ProgramError("action_forbidden", "官方工具定义已变化，请更新连接器包后再调用")
-        result = client.call_tool(tool["name"], arguments["arguments"])
-    _check_result(result)
-    structured = result.get("structuredContent")
-    if structured is not None and not isinstance(structured, dict):
-        raise ProgramError("external_error", "金山文档结构化结果格式错误")
+    output = _run_cli(token, tool["name"], arguments["arguments"])
+    try:
+        data = json.loads(output)
+    except ValueError as exc:
+        raise ProgramError("external_error", "金山文档 CLI 输出格式错误") from exc
     return {
-        "content": _content_blocks(result),
-        "structured_content": structured,
+        "content": [{"type": "text", "text": output}],
+        "structured_content": data if isinstance(data, dict) else None,
         "is_error": False,
     }
 

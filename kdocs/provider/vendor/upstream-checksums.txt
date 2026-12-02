@@ -1,0 +1,12 @@
+0f97197305910a92278aca740c89c6981238068e954f3da897b7eced15e8cde3  dbsheet-cli-2.9.15-darwin-amd64.tar.gz
+833d1ce3df9560dd3376216cb83360bcec23fd949a05ee2d1450a97909ac0489  dbsheet-cli-2.9.15-darwin-arm64.tar.gz
+1f6d04e814930962ac96bcff5b099eec180a8e4793bc8639c61b5ee42f0c721b  dbsheet-cli-2.9.15-linux-amd64.tar.gz
+fc5bfd3ab8cd7b703e9af8a13055c4a9370c77fbd027023ca15b56b1940b5751  dbsheet-cli-2.9.15-linux-arm64.tar.gz
+c5fd62fd1c2b52c6ccd99823f69d83074f30497e7f3bd424a9749370155d0478  dbsheet-cli-2.9.15-windows-amd64.zip
+54359086b7c818781b787ff2e7d867c0e186add827c527a79e6bb56b96aa9ce9  dbsheet-cli-2.9.15-windows-arm64.zip
+1ee59897f0d73a21f95ecab642a21cfc425b8b98fdd5ae8a25b73ef44e53738d  kdocs-cli-2.9.15-darwin-amd64.tar.gz
+46f6ec181decbfe4d55dc7cce9039c9a3f2c9a992379310a0f47607093d60f2a  kdocs-cli-2.9.15-darwin-arm64.tar.gz
+cdf0ba150fbfec0b9f8ddb57d7eba0c577eaeb7a9cff8462deaddb4099df93a1  kdocs-cli-2.9.15-linux-amd64.tar.gz
+f508539f55754d3ecced6ab25ca3802ad5685b2a67faeb5d6151a18217e4517f  kdocs-cli-2.9.15-linux-arm64.tar.gz
+e7ea6385bf06a491dffae74218c157dab61ab28ba89db9b24a88753097621db0  kdocs-cli-2.9.15-windows-amd64.zip
+8899888754e4bf5c79df88f2bb028afce91293b6301d2c2afb67e7199c57879d  kdocs-cli-2.9.15-windows-arm64.zip

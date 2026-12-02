@@ -1,20 +1,29 @@
 金山文档连接器来源说明
 
-源资料：workbuddyskills-main/connectors/kdocs，Skill 版本 1.4.12。
-从源目录复制 SKILL.md 和 82 个 references 文档作为迁移基线；保留可复用的流程、枚举和业务说明。
-对授权、POCO 工具调用、已变更的官方接口、参数及重试约束作必要适配。
-源资料未包含独立 LICENSE 或 NOTICE，本包不另行声明这些资料的许可授权。
-源资料内容摘要（按 SKILL.md、路径排序的 references/*.md，以相对路径和内容生成）：
-SHA-256: 56eb9fa3cc91b9659cfa209b761b2bd6e473438ea1377a333eab2a83f396ca3c
+Skill 源资料：金山文档官方 Skill 2.9.15
+下载地址：https://wpsai.wpscdn.cn/skillhub/pro/v2.9.15/kdocs.zip
+ZIP SHA-256: 5ec9edf75ec7c9e4c850851ccbc9d6479ddc9e326a05a7b2c4004085ac7cd70e
+skills/kdocs/skills/ 下的 11 个子 Skill 原样复制，未作修改。
+skills/kdocs/SKILL.md 与 references/auth.md 以官方文件为基线，按 POCO 授权、调用入口、确认和平台限制改写；
+未复制官方安装脚本（scripts/），删除了安装、升级、系统密钥链和问题反馈命令相关说明。
+官方 Skill 包未包含独立 LICENSE 或 NOTICE，本包不另行声明这些资料的许可授权。
 
-官方 MCP 地址：https://mcp-center.wps.cn/skill_hub/mcp
-工具目录抓取日期：2026-09-11，共 569 个工具。
-原始工具目录规范 JSON 的 SHA-256: 4398a6e5fed1d82cda0e8c5cbcbea10ac9feb170931fb1c7f05d38051d1ff0b4
-目录保留原始描述与 inputSchema，并记录每个原始工具定义的 SHA-256。
-风险、确认要求及稳定调用入口由本连接器明确登记，不采用上游统一的风险注解。
-授权使用 Token 表单，Provider 只依赖 Python 标准库与平台已有的 httpx，不捆绑可执行文件。
-图标为本次迁移新建的通用文档图标，不使用 WPS 商标素材。
+运行时：官方 kdocs-cli 2.9.15 Linux amd64 二进制，原样随包分发，见 PATCHES.md。
+工具目录 provider/catalog.json 由该二进制内嵌的 data/cli-meta 工具注册表生成，共 651 个工具，
+保留官方工具卡与参数定义；注册表 SHA-256: 300467a73cbc31564fdeaf0c463400124e0fa262444bd4fc7dbe2c4a5b0b64e8
+风险、确认要求及调用入口由本连接器明确登记，不采用上游的风险注解。
+1.4.12 目录中已有的工具沿用原分级；wpp.shape.items.name 能力由查询变为设置，改为写入。
 
-平台边界：单次 Provider 调用 30 秒、请求 2 MiB、输出 1 MiB。
-AI PPT、PDF 全文翻译等长任务未验证可在此时限内完成；超时不自动重新提交。
-部分旧版文字导出、演示主题切换及跨文件页面导入接口已从官方目录移除，本包不保留旧调用。
+调用方式：Provider 以 `kdocs-cli call <工具名> --file <参数文件> --token <Token>` 单次调用，
+每次使用独立的临时 HOME 目录并关闭 CLI 遥测；CLI 会额外发送一次只读的版本检查请求。
+本地故障注入验证（HTTP 429/500/502/503/504、连接断开、超时）中写入与删除工具均只发送一次请求，CLI 不自动重试。
+CLI 不在本地校验参数。注册表中的必填、多选一和参数清单与服务端不完全一致
+（如 dbsheet.records_list 的 fields 标为必填，服务端实际可省略），
+因此 Provider 只按目录校验已登记参数的类型和枚举，其余由服务端判定；
+生成目录时把字符串写法的数字枚举转为数字，数组参数的枚举作用于元素；
+与官方示例矛盾的 8 个参数类型或枚举（如 wps.tables.* 的对齐与颜色参数）不在本地约束。
+CLI 无法设置请求来源标识，原 MCP 调用的 X-Request-Source: poco 不再发送。
+
+平台边界：单次 Provider 调用 30 秒（CLI 请求超时 20 秒）、请求 2 MiB、输出 1 MiB。
+AI PPT 成片、PDF 全文翻译等长任务未验证可在此时限内完成；超时不自动重新提交。
+图标为迁移时新建的通用文档图标，不使用 WPS 商标素材。
