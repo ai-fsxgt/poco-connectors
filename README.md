@@ -6,6 +6,7 @@
 
 | 目录 | 连接器 | Key | 版本 | 主要能力 |
 | --- | --- | --- | --- | --- |
+| [`agent-artifacts/`](./agent-artifacts/) | Agent 产物分析 | `agent-artifacts` | `1.0.0` | 使用管理员账号按时间、用户、后缀和关键词查询与导出产物，按产物反查对话摘要与记录，提供个人及多人产出分析技能与统计脚本 |
 | [`agent-usage-data/`](./agent-usage-data/) | Agent 使用数据 | `agent-usage-data` | `1.1.0` | 使用管理员账号采集运行、成本、Token、用户、部门和工作项数据，支持按类型、状态、来源和关键词筛选，提供数据读取方法与采集思路 |
 | [`agent-usage-report/`](./agent-usage-report/) | Agent 使用分析 | `agent-usage-report` | `1.1.0` | 使用管理员账号读取平台使用数据，支持按类型、状态、来源和关键词筛选，按业务架构分类并生成使用分析 HTML 报告 |
 | [`agentkey/`](./agentkey/) | AgentKey | `agentkey` | `1.0.1` | 网页、社交媒体、金融、电商和企业等实时数据查询 |
